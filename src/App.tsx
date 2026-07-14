@@ -30,10 +30,7 @@ export default function App() {
   const [companyName, setCompanyName] = useState<string>(() => {
     return localStorage.getItem("websentinel_company") || "FinTech Enterprise Solutions";
   });
-  const [currentRole, setCurrentRole] = useState<"admin" | "client">(() => {
-    const email = localStorage.getItem("websentinel_email") || "";
-    return email.trim().toLowerCase() === "eng.ibrahimfayez@gmail.com" ? "admin" : "client";
-  });
+  const [currentRole, setCurrentRole] = useState<"admin" | "client">("client");
 
   // State managers
   const [integrations, setIntegrations] = useState<IntegrationStatus>({
@@ -55,7 +52,7 @@ export default function App() {
   const [activeScan, setActiveScan] = useState<ScanResult | null>(null);
   
   const [userEmail, setUserEmail] = useState(() => {
-    return localStorage.getItem("websentinel_email") || "eng.ibrahimfayez@gmail.com";
+    return localStorage.getItem("websentinel_email") || "";
   });
   const [isScanning, setIsScanning] = useState(false);
   const [isBillingOpen, setIsBillingOpen] = useState(false);
@@ -97,16 +94,13 @@ export default function App() {
   };
 
   const handleLogin = (email: string, company: string) => {
-    const isOwner = email.trim().toLowerCase() === "eng.ibrahimfayez@gmail.com";
     setIsAuthenticated(true);
     setUserEmail(email);
     setCompanyName(company);
-    setCurrentRole(isOwner ? "admin" : "client");
+    setCurrentRole("client");
     localStorage.setItem("websentinel_auth", "true");
     localStorage.setItem("websentinel_company", company);
     localStorage.setItem("websentinel_email", email);
-    
-    // Instantly load that specific user's secure partitioned workspace data
     fetchAppDataForEmail(email);
   };
 
@@ -144,7 +138,7 @@ export default function App() {
   }, [isAuthenticated, userEmail]);
 
   // Update subscription status in server db
-  const handleUpdateSubscription = async (tier: "free" | "pro") => {
+  const handleUpdateSubscription = async (tier: "free" | "pro" | "enterprise") => {
     try {
       const res = await fetch("/api/subscription/toggle", {
         method: "POST",
@@ -333,10 +327,10 @@ export default function App() {
               <div className="flex items-end justify-between relative z-10">
                 <div>
                   <span className="text-2xl font-black text-indigo-900 uppercase">
-                    {subscription.tier === "pro" ? "Pro Pack" : "Free Plan"}
+                    {subscription.tier === "enterprise" ? "Enterprise" : subscription.tier === "pro" ? "Pro" : "Free"}
                   </span>
                   <div className="text-[9px] text-indigo-600/80 font-mono mt-0.5 font-bold uppercase tracking-wider">
-                    {subscription.tier === "pro" ? "Full active features" : "Restricted standard view"}
+                    {subscription.tier === "enterprise" ? "Full suite + API access" : subscription.tier === "pro" ? "All standards + PDF exports" : "GDPR only · upgrade to unlock"}
                   </div>
                 </div>
                 <button

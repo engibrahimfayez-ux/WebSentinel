@@ -63,31 +63,16 @@ function getUserData(email: string) {
   const cleanEmail = (email || "anonymous").trim().toLowerCase();
   
   if (!db.users[cleanEmail]) {
-    // If it's Ibrahim, let's initialize him as Pro with previous scans (if any exist) so he doesn't lose progress!
-    if (cleanEmail === "eng.ibrahimfayez@gmail.com") {
-      db.users[cleanEmail] = {
-        subscription: {
-          tier: "pro",
-          active: true,
-          customerId: "cus_ibrahim_default",
-          subscriptionId: "sub_ibrahim_default",
-          renewsAt: "2030-01-01T00:00:00.000Z",
-        },
-        scans: db.scans && db.scans.length > 0 ? db.scans : []
-      };
-    } else {
-      // Regular client gets standard free tier
-      db.users[cleanEmail] = {
-        subscription: {
-          tier: "free",
-          active: false,
-          customerId: null,
-          subscriptionId: null,
-          renewsAt: null,
-        },
-        scans: []
-      };
-    }
+    db.users[cleanEmail] = {
+      subscription: {
+        tier: "free",
+        active: false,
+        customerId: null,
+        subscriptionId: null,
+        renewsAt: null,
+      },
+      scans: []
+    };
     writeDB(db);
   }
   return db.users[cleanEmail];
@@ -351,9 +336,9 @@ app.post("/api/subscription/toggle", async (req, res) => {
   const targetEmail = (email || "anonymous").trim().toLowerCase();
   
   let subscription;
-  if (tier === "pro") {
+  if (tier === "pro" || tier === "enterprise") {
     subscription = {
-      tier: "pro",
+      tier,
       active: true,
       customerId: "cus_sim_" + Math.random().toString(36).substring(2, 9),
       subscriptionId: "sub_sim_" + Math.random().toString(36).substring(2, 9),
@@ -487,10 +472,27 @@ app.post("/api/scan", async (req, res) => {
   if (client) {
     try {
       console.log(`[WebSentinel] Initiating Gemini compliance scan for: ${url} using standard: ${chosenStandard}`);
-      const prompt = `Perform an intelligent web compliance audit for the website/SaaS at domain/URL: "${url}".
-The target audit standard is: "${chosenStandard}".
-Evaluate common SaaS compliance items such as SSL, Cookie consent banner, accessible elements (alt tags, contrast), forms & user signup checkboxes (explicit consent), and available legal documents (Privacy Policy, Terms of Service).
-Provide realistic findings and concrete step-by-step remediation suggestions that are accurate for this standard. Include code snippets for remediation where applicable. Ensure that both description, businessImpact, and executiveSummary are written in clear, professional, accessible business terminology rather than over-technical jargon, so non-technical executives and legal officers can easily understand.`;
+      const prompt = `You are a senior regulatory compliance auditor. Perform a comprehensive ${chosenStandard} compliance audit for the domain: "${url}".
+
+AUDIT SCOPE — evaluate ALL of the following dimensions:
+1. SSL/TLS certificate validity and configuration quality
+2. Cookie consent banner: presence, timing (pre/post consent), granularity of controls
+3. Privacy policy: existence, accessibility, completeness (data categories, retention, DPO contact)
+4. Terms of service: existence and link accessibility
+5. Form consent: explicit opt-in checkboxes on sign-up and contact forms
+6. Third-party tracker loading before consent (analytics, pixels, tag managers)
+7. Data subject rights (DSAR) process and contact method
+8. Standard-specific requirements for ${chosenStandard} (e.g. GDPR Art. 13/14 notices, HIPAA PHI safeguards, WCAG 2.2 AA contrast/focus/alt, CCPA opt-out links, SOC2 HTTPS headers, COPPA age gates)
+
+OUTPUT REQUIREMENTS:
+- Score realistically (0–100). Well-known compliant sites (Google, Apple) should score 75–92. Unknown/small sites 40–70.
+- Generate 6–10 distinct issues covering a mix of passed, warning, and failed items.
+- For each failed or warning issue, provide a concrete remediation with actual code examples (HTML, JS, or server-config snippets as appropriate).
+- estimatedFine: quote a realistic regulatory penalty range based on the ${chosenStandard} articles (e.g. "Up to €20M or 4% of global annual turnover under GDPR Art. 83(5)").
+- articleReference: cite the exact legal article or section (e.g. "GDPR Article 7(1)", "HIPAA §164.312(a)", "WCAG 2.2 SC 1.4.3").
+- businessImpact and executiveSummary must be in plain, non-technical language suitable for C-suite executives and legal officers.
+- estimatedMaxFine (top-level): the single highest regulatory penalty this site currently faces.
+- remediationPriority (top-level): urgency level — Urgent | High | Medium | Low.`;
 
       const response = await client.models.generateContent({
         model: "gemini-3.5-flash",
@@ -502,35 +504,39 @@ Provide realistic findings and concrete step-by-step remediation suggestions tha
           responseSchema: {
             type: Type.OBJECT,
             properties: {
-              score: { type: Type.INTEGER, description: "Compliance score from 0 to 100" },
-              grade: { type: Type.STRING, description: "Compliance grade letter: A, B, C, D, or F" },
-              executiveSummary: { type: Type.STRING, description: "A high-level executive summary (2-3 sentences) of the overall website compliance posture, written for business non-technical audiences, explaining key areas of concern." },
-              businessRiskRating: { type: Type.STRING, description: "Overall business risk rating, must be exactly one of: Minimal Risk, Moderate Risk, Critical Risk" },
-              sslValid: { type: Type.BOOLEAN, description: "Whether domain has valid SSL" },
-              cookieBannerDetected: { type: Type.BOOLEAN, description: "Whether cookie compliance consent banner is detected" },
-              privacyPolicyUrl: { type: Type.STRING, description: "Discovered privacy policy URL or null equivalent" },
-              termsUrl: { type: Type.STRING, description: "Discovered terms of service URL or null equivalent" },
-              formConsentValid: { type: Type.BOOLEAN, description: "Whether input/contact forms have explicit consent checkboxes" },
+              score: { type: Type.INTEGER, description: "Compliance score from 0 to 100. Realistic: well-known compliant sites 75-92, unknown/small sites 40-70." },
+              grade: { type: Type.STRING, description: "Compliance grade: A (90-100), B (75-89), C (60-74), D (45-59), F (below 45)" },
+              executiveSummary: { type: Type.STRING, description: "2-3 sentence executive summary of overall compliance posture for non-technical C-suite audience." },
+              businessRiskRating: { type: Type.STRING, description: "Overall risk: must be exactly one of: Minimal Risk, Moderate Risk, Critical Risk" },
+              estimatedMaxFine: { type: Type.STRING, description: "The single highest regulatory penalty this site currently faces, e.g. 'Up to €20M or 4% of global annual turnover (GDPR Art. 83(5))'" },
+              remediationPriority: { type: Type.STRING, description: "Overall urgency: must be exactly one of: Urgent, High, Medium, Low" },
+              sslValid: { type: Type.BOOLEAN, description: "Whether the domain has a valid, non-expired SSL certificate" },
+              cookieBannerDetected: { type: Type.BOOLEAN, description: "Whether a cookie consent banner exists and fires before tracking scripts load" },
+              privacyPolicyUrl: { type: Type.STRING, description: "Full URL of the privacy policy page, or empty string if not found" },
+              termsUrl: { type: Type.STRING, description: "Full URL of the terms of service page, or empty string if not found" },
+              formConsentValid: { type: Type.BOOLEAN, description: "Whether sign-up and contact forms include explicit consent checkboxes" },
               issues: {
                 type: Type.ARRAY,
-                description: "The audited points/issues found",
+                description: "6-10 distinct compliance findings covering a mix of passed, warning, and failed statuses",
                 items: {
                   type: Type.OBJECT,
                   properties: {
-                    category: { type: Type.STRING, description: "Must be exactly one of: privacy, cookies, security, consent, accessibility" },
-                    severity: { type: Type.STRING, description: "Must be exactly one of: high, medium, low" },
-                    title: { type: Type.STRING, description: "Short, non-technical title of the check (e.g., 'Require Permission Before Marketing Cookies Load')" },
-                    description: { type: Type.STRING, description: "What was checked and what was found on the site, in simple plain-language terms." },
-                    remediation: { type: Type.STRING, description: "Detailed guide or code snippet on how to fix this compliance gap" },
-                    businessImpact: { type: Type.STRING, description: "Clear, non-technical explanation of the legal and financial business risks (e.g., potential fines under regulatory articles like GDPR Article 83, risk of class action, or brand reputation damage)." },
-                    executiveSummary: { type: Type.STRING, description: "A simple, non-technical executive summary of what needs to be fixed and why it matters in general business terms." },
-                    status: { type: Type.STRING, description: "Must be exactly one of: passed, warning, failed" },
+                    category: { type: Type.STRING, description: "Exactly one of: privacy, cookies, security, consent, accessibility" },
+                    severity: { type: Type.STRING, description: "Exactly one of: high, medium, low" },
+                    title: { type: Type.STRING, description: "Short plain-language title (e.g. 'Analytics pixels load before visitor consent')" },
+                    description: { type: Type.STRING, description: "What was checked, what was found — in simple business language." },
+                    remediation: { type: Type.STRING, description: "Step-by-step fix with concrete code examples (HTML/JS/server config snippets as appropriate for this issue)." },
+                    businessImpact: { type: Type.STRING, description: "Plain-language explanation of legal and financial risks (fines, class actions, reputational damage)." },
+                    executiveSummary: { type: Type.STRING, description: "One sentence for C-suite: what must be fixed and why it matters to the business." },
+                    status: { type: Type.STRING, description: "Exactly one of: passed, warning, failed" },
+                    estimatedFine: { type: Type.STRING, description: "Penalty range specific to this issue, e.g. 'Up to €10M or 2% of turnover (GDPR Art. 83(4))'" },
+                    articleReference: { type: Type.STRING, description: "Exact legal article/section, e.g. 'GDPR Article 7(1)', 'HIPAA §164.312(a)', 'WCAG 2.2 SC 1.4.3'" },
                   },
-                  required: ["category", "severity", "title", "description", "remediation", "businessImpact", "executiveSummary", "status"],
+                  required: ["category", "severity", "title", "description", "remediation", "businessImpact", "executiveSummary", "status", "estimatedFine", "articleReference"],
                 },
               },
             },
-            required: ["score", "grade", "executiveSummary", "businessRiskRating", "sslValid", "cookieBannerDetected", "privacyPolicyUrl", "termsUrl", "formConsentValid", "issues"],
+            required: ["score", "grade", "executiveSummary", "businessRiskRating", "estimatedMaxFine", "remediationPriority", "sslValid", "cookieBannerDetected", "privacyPolicyUrl", "termsUrl", "formConsentValid", "issues"],
           },
         },
       });
@@ -543,10 +549,12 @@ Provide realistic findings and concrete step-by-step remediation suggestions tha
         url,
         standard: chosenStandard,
         timestamp: new Date().toISOString(),
-        score: parsed.score ?? 85,
-        grade: parsed.grade ?? "B",
+        score: parsed.score ?? 72,
+        grade: parsed.grade ?? "C",
         executiveSummary: parsed.executiveSummary || null,
         businessRiskRating: parsed.businessRiskRating || null,
+        estimatedMaxFine: parsed.estimatedMaxFine || null,
+        remediationPriority: parsed.remediationPriority || null,
         issues: (parsed.issues || []).map((issue: any, index: number) => ({
           id: `issue_${index}_` + getDeterministicSeed(cleanUrl + "_" + chosenStandard + "_" + index).toString(36),
           ...issue,
