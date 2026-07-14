@@ -6,5 +6,72 @@
     "customerId": null,
     "subscriptionId": null,
     "renewsAt": null
+  },
+  "users": {
+    "ggg@gmail.com": {
+      "subscription": {
+        "tier": "free",
+        "active": false,
+        "customerId": null,
+        "subscriptionId": null,
+        "renewsAt": null
+      },
+      "scans": [
+        {
+          "id": "scan_1p0jywn",
+          "url": "https://google.com",
+          "standard": "GDPR",
+          "timestamp": "2026-07-14T01:31:58.119Z",
+          "score": 82,
+          "grade": "B",
+          "executiveSummary": "Google maintains a robust security and privacy baseline with valid SSL encryption and easily accessible legal policies. However, minor compliance gaps persist regarding the equal prominence of cookie rejection options and the strict unbundling of consent on user registration forms under GDPR standards. Addressing these areas will mitigate the ongoing risk of regulatory scrutiny from European Data Protection Authorities.",
+          "businessRiskRating": "Moderate Risk",
+          "issues": [
+            {
+              "id": "issue_0_r8ck65",
+              "category": "cookies",
+              "severity": "medium",
+              "title": "Ensure Equal Prominence for Reject All and Accept All Options",
+              "description": "The cookie consent mechanism must allow users to refuse non-essential tracking cookies as easily as they accept them, avoiding multi-layered menus or deceptive design patterns that nudge users toward acceptance.",
+              "remediation": "Update the cookie consent banner user interface to feature two equally styled, prominent buttons side-by-side: 'Accept All' and 'Reject All'. Ensure no non-essential tracking scripts execute before the user actively clicks 'Accept All'.",
+              "businessImpact": "Failure to provide an easy opt-out mechanism violates GDPR Article 7(4) and the ePrivacy Directive. This can lead to substantial regulatory fines from European Data Protection Authorities (such as the CNIL) and class-action privacy lawsuits.",
+              "executiveSummary": "Users must be given a clear and simple way to decline tracking cookies. Making the opt-out process more difficult than opting in violates European privacy laws and carries a high risk of regulatory penalties.",
+              "status": "warning"
+            },
+            {
+              "id": "issue_1_r8ck64",
+              "category": "consent",
+              "severity": "high",
+              "title": "Implement Unbundled, Explicit Consent Checkboxes on Sign-up Forms",
+              "description": "User registration and contact forms must feature active, unchecked-by-default checkboxes for marketing communications, ensuring consent is freely given and not bundled with the acceptance of the Terms of Service.",
+              "remediation": "Add an explicit, unchecked checkbox to all user input forms: <input type='checkbox' id='marketing_consent' name='marketing_consent'><label for='marketing_consent'>I agree to receive marketing communications</label>. Ensure this consent is recorded separately in the database.",
+              "businessImpact": "Bundling marketing consent with terms of service violates GDPR Article 7(4). Regulatory authorities can invalidate collected user data, forcing the deletion of marketing databases and imposing fines up to 4% of global annual turnover.",
+              "executiveSummary": "We must separate the agreement to our terms of service from the agreement to receive marketing emails. Forcing users to accept marketing to use the service is illegal under GDPR.",
+              "status": "failed"
+            },
+            {
+              "id": "issue_2_r8ck63",
+              "category": "accessibility",
+              "severity": "low",
+              "title": "Improve Image Alternative Text and Contrast Ratios",
+              "description": "Some decorative or functional images on the landing page lack descriptive alternative text, and certain text elements do not meet WCAG 2.1 AA contrast requirements.",
+              "remediation": "Ensure all images have an alt attribute (e.g., <img src='logo.png' alt='Google Logo'>). Use automated accessibility tools to identify low-contrast text and adjust CSS color values to achieve at least a 4.5:1 contrast ratio.",
+              "businessImpact": "While primarily an accessibility issue, WCAG alignment is increasingly tied to digital inclusion mandates under European accessibility acts, risking civil litigation and brand exclusion.",
+              "executiveSummary": "Improving website accessibility ensures all users, including those with visual impairments, can navigate the site, reducing legal exposure and expanding market reach.",
+              "status": "warning"
+            }
+          ],
+          "meta": {
+            "sslValid": true,
+            "cookieBannerDetected": true,
+            "privacyPolicyUrl": "https://policies.google.com/privacy",
+            "termsUrl": "https://policies.google.com/terms",
+            "formConsentValid": false,
+            "emailSent": true,
+            "usingSupabase": true
+          }
+        }
+      ]
+    }
   }
 }
