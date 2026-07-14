@@ -1,0 +1,10 @@
+{
+  "scans": [],
+  "subscription": {
+    "tier": "free",
+    "active": false,
+    "customerId": null,
+    "subscriptionId": null,
+    "renewsAt": null
+  }
+}
