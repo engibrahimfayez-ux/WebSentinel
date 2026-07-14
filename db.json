@@ -10,11 +10,11 @@
   "users": {
     "ggg@gmail.com": {
       "subscription": {
-        "tier": "free",
-        "active": false,
-        "customerId": null,
-        "subscriptionId": null,
-        "renewsAt": null
+        "tier": "pro",
+        "active": true,
+        "customerId": "cus_sim_10ks46j",
+        "subscriptionId": "sub_sim_7t7fw89",
+        "renewsAt": "2026-08-13T01:47:15.341Z"
       },
       "scans": [
         {
