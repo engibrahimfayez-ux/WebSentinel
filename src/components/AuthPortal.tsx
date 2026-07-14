@@ -1,22 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { 
-  Shield, 
-  Lock, 
-  Mail, 
-  Building2, 
-  Sparkles, 
-  Server, 
-  CheckCircle2, 
-  ArrowRight, 
-  ArrowLeft, 
-  Globe, 
-  FileText, 
-  Check, 
-  AlertCircle, 
-  RefreshCw, 
-  Landmark,
-  User,
-  ShieldCheck
+import React, { useState } from "react";
+import {
+  ShieldCheck, Lock, Mail, Building2, Globe, FileText,
+  Check, AlertCircle, RefreshCw, Landmark, User, ArrowRight,
+  ArrowLeft, CheckCircle2, Activity, BarChart3, Shield,
 } from "lucide-react";
 import { useToast } from "./ToastContext";
 
@@ -29,32 +15,27 @@ type RegistrationStep = "account" | "company" | "verification" | "welcome";
 export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
   const { successToast, errorToast, infoToast, warningToast } = useToast();
 
-  // Mode toggle: Login vs Register
   const [isSignUp, setIsSignUp] = useState(false);
-  
-  // Login form state
+
+  // Login state
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginCompany, setLoginCompany] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  // Multi-step Registration states
+  // Registration state
   const [regStep, setRegStep] = useState<RegistrationStep>("account");
   const [fullName, setFullName] = useState("");
   const [corpEmail, setCorpEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  
-  // Company details
   const [companyName, setCompanyName] = useState("");
   const [companyWebsite, setCompanyWebsite] = useState("");
   const [registrationNo, setRegistrationNo] = useState("");
   const [industry, setIndustry] = useState("FinTech");
   const [jurisdiction, setJurisdiction] = useState("EU-Central");
   const [employeeCount, setEmployeeCount] = useState("50-250");
-
-  // Verification & Review state
   const [verificationLoading, setVerificationLoading] = useState(false);
   const [verificationLogs, setVerificationLogs] = useState<string[]>([]);
   const [isVerified, setIsVerified] = useState(false);
@@ -62,45 +43,41 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
   const [selectedStandards, setSelectedStandards] = useState<string[]>(["GDPR", "SOC2"]);
 
   const availableStandards = [
-    { id: "GDPR", name: "GDPR (Europe Privacy Regulation)" },
-    { id: "SOC2", name: "SOC 2 Type II (Security Controls)" },
-    { id: "HIPAA", name: "HIPAA (Healthcare Data Safeguards)" },
-    { id: "CCPA", name: "CCPA / CPRA (California Privacy Act)" },
-    { id: "WCAG", name: "WCAG 2.2 AA (Digital Accessibility)" }
+    { id: "GDPR",  name: "GDPR — EU General Data Protection Regulation" },
+    { id: "SOC2",  name: "SOC 2 Type II — Security & Availability Controls" },
+    { id: "HIPAA", name: "HIPAA — Healthcare Data Safeguards" },
+    { id: "CCPA",  name: "CCPA / CPRA — California Privacy Act" },
+    { id: "WCAG",  name: "WCAG 2.2 AA — Digital Accessibility" },
   ];
 
-  // Simulated verification logs
   const runCompanyVerification = () => {
     if (!companyName.trim() || !companyWebsite.trim() || !registrationNo.trim()) {
-      setVerificationError("Please complete all company fields to initiate verification lookup.");
+      setVerificationError("Complete all company fields to initiate verification.");
       return;
     }
-
     setVerificationLoading(true);
     setVerificationError(null);
     setVerificationLogs([]);
-    
     const logs = [
-      `[00:01] Connecting to Global Business Registers network...`,
-      `[00:04] Fetching Corporate Entity parameters for: "${companyName}"`,
-      `[00:08] Verifying Company Registration Number (CRN) ${registrationNo}...`,
-      `[00:12] Querying DNS MX/SPF records for domain: "${companyWebsite}"...`,
-      `[00:18] Analyzing domain email authenticity matched against "${corpEmail}"...`,
-      `[00:22] Confirming regulatory standing in region: ${jurisdiction}...`,
-      `[00:26] SSL check completed on corporate target endpoint...`,
-      `[00:30] Security certificate generated: WebSentinel-VNode-${Math.floor(1000 + Math.random() * 9000)}`
+      `Connecting to Global Business Registers network…`,
+      `Fetching entity parameters for "${companyName}"…`,
+      `Verifying Company Registration Number ${registrationNo}…`,
+      `Querying DNS MX/SPF records for domain "${companyWebsite}"…`,
+      `Analysing email authenticity for "${corpEmail}"…`,
+      `Confirming regulatory standing in region: ${jurisdiction}…`,
+      `SSL certificate check completed on corporate endpoint…`,
+      `Security certificate generated: WS-VNode-${Math.floor(1000 + Math.random() * 9000)}`,
     ];
-
-    let currentLogIndex = 0;
+    let i = 0;
     const interval = setInterval(() => {
-      if (currentLogIndex < logs.length) {
-        setVerificationLogs(prev => [...prev, logs[currentLogIndex]]);
-        currentLogIndex++;
+      if (i < logs.length) {
+        setVerificationLogs(prev => [...prev, logs[i]]);
+        i++;
       } else {
         clearInterval(interval);
         setVerificationLoading(false);
         setIsVerified(true);
-        successToast("Entity Verified", `Corporate registry credentials for "${companyName}" have been matched successfully.`);
+        successToast("Verified", `Corporate credentials for "${companyName}" confirmed.`);
       }
     }, 450);
   };
@@ -108,707 +85,425 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail || !loginEmail.includes("@")) {
-      setLoginError("Please enter a valid professional corporate email.");
-      errorToast("Authentication Failed", "A valid professional email is required.");
+      setLoginError("Please enter a valid corporate email address.");
       return;
     }
     if (!loginPassword || loginPassword.length < 6) {
-      setLoginError("Credentials do not match our corporate directory database.");
-      errorToast("Authentication Failed", "Credentials do not match our directory.");
+      setLoginError("Password must be at least 6 characters.");
       return;
     }
-
     setLoginLoading(true);
     setLoginError(null);
-
-    // Simulate secure enterprise SSO resolution
     setTimeout(() => {
-      const resolvedCompany = (loginCompany || "").trim() || "Enterprise Client Org";
-      onLoginSuccess(loginEmail, resolvedCompany);
+      const resolved = (loginCompany || "").trim() || "Your Organisation";
+      onLoginSuccess(loginEmail, resolved);
       setLoginLoading(false);
-      successToast("Welcome Back", `Successfully connected to the ${resolvedCompany} monitoring workspace.`);
-    }, 1400);
+      successToast("Welcome back", `Connected to the ${resolved} workspace.`);
+    }, 1200);
   };
 
   const nextToCompany = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName || !fullName.trim()) {
-      setVerificationError("Full Name is required to establish signature authorization.");
-      errorToast("Validation Error", "Full Name is required.");
-      return;
+    if (!fullName.trim()) { errorToast("Required", "Full name is required."); return; }
+    if (corpEmail && (corpEmail.includes("gmail") || corpEmail.includes("yahoo") || corpEmail.includes("hotmail"))) {
+      warningToast("Non-corporate domain", "We recommend using a dedicated corporate email.");
     }
-    if (!corpEmail || !corpEmail.includes("@") || corpEmail.endsWith("@gmail.com") || corpEmail.endsWith("@yahoo.com") || corpEmail.endsWith("@hotmail.com")) {
-      // Gentle advice for corporate domains, but allow with warning for ease of evaluation
-      if (corpEmail && (corpEmail.includes("gmail") || corpEmail.includes("yahoo") || corpEmail.includes("hotmail") || corpEmail.includes("outlook"))) {
-        warningToast("Non-corporate Domain", "We strongly recommend using a dedicated corporate domain for compliance reports.");
-      }
-    }
-    if (password !== confirmPassword) {
-      setVerificationError("Passwords do not match. Please verify security parameters.");
-      errorToast("Validation Error", "Passwords do not match.");
-      return;
-    }
-    if (!password || password.length < 8) {
-      setVerificationError("Corporate password must be at least 8 characters with high entropy.");
-      errorToast("Security Check", "Password must be at least 8 characters long.");
-      return;
-    }
-
+    if (password !== confirmPassword) { errorToast("Mismatch", "Passwords do not match."); return; }
+    if (!password || password.length < 8) { errorToast("Weak password", "Password must be at least 8 characters."); return; }
     setVerificationError(null);
     setRegStep("company");
-    infoToast("Administrative Key Initialized", "Please enter your registered corporate details.");
   };
 
   const nextToVerification = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!companyName.trim()) {
-      setVerificationError("Company legal entity name is required.");
-      errorToast("Validation Error", "Company name is required.");
-      return;
-    }
-    if (!companyWebsite.trim()) {
-      setVerificationError("Corporate primary domain website is required.");
-      errorToast("Validation Error", "Corporate domain is required.");
-      return;
-    }
-    if (!registrationNo.trim()) {
-      setVerificationError("Regulatory registration index or Tax identifier is required.");
-      errorToast("Validation Error", "Registration number is required.");
-      return;
-    }
-
+    if (!companyName.trim()) { errorToast("Required", "Company name is required."); return; }
+    if (!companyWebsite.trim()) { errorToast("Required", "Corporate domain is required."); return; }
+    if (!registrationNo.trim()) { errorToast("Required", "Registration number is required."); return; }
     setVerificationError(null);
     setRegStep("verification");
-    infoToast("Audit Pipeline Initialized", "Performing DNS lookups and checks against federal entity directories.");
-    // Automatically trigger visual lookup animation
-    setTimeout(() => {
-      runCompanyVerification();
-    }, 150);
+    setTimeout(runCompanyVerification, 150);
   };
 
   const handleCompleteRegistration = () => {
     if (!isVerified) return;
     setRegStep("welcome");
-    successToast("Onboarding Completed", "Your compliance sandbox partition has been successfully created.");
-  };
-
-  const handleFinalWelcomeConfirm = () => {
-    onLoginSuccess(corpEmail, companyName);
-    successToast("Secure Node Connected", `Welcome to your compliance center, ${fullName}.`);
+    successToast("Onboarding complete", "Your compliance workspace has been provisioned.");
   };
 
   const toggleStandard = (id: string) => {
-    if (selectedStandards?.includes(id)) {
-      setSelectedStandards((selectedStandards || []).filter(s => s !== id));
-    } else {
-      setSelectedStandards([...(selectedStandards || []), id]);
-    }
+    setSelectedStandards(prev =>
+      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
+    );
   };
 
-  return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col md:flex-row items-stretch overflow-hidden font-sans">
-      
-      {/* BRAND & VALUE PROPOSITION LEFT PANEL */}
-      <div className="hidden md:flex md:w-5/12 bg-[#04070d] p-16 flex-col justify-between relative overflow-hidden border-r border-slate-900">
-        {/* Glow Effects */}
-        <div className="absolute top-1/4 right-0 w-[400px] h-[400px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none animate-pulse" />
-        <div className="absolute bottom-1/4 left-10 w-80 h-80 bg-emerald-500/5 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute inset-0 bg-[radial-gradient(#ffffff02_1px,transparent_1px)] [background-size:20px_20px] opacity-40" />
+  // ── Shared input className ───────────────────────────────────────────────
+  const inputCls = "w-full border border-slate-300 rounded-lg py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white transition-shadow";
+  const labelCls = "block text-xs font-semibold text-slate-700 mb-1.5";
 
-        {/* Brand Header */}
-        <div className="flex items-center gap-3.5 relative z-10">
-          <div className="bg-gradient-to-tr from-indigo-600 to-indigo-500 p-2.5 rounded-xl text-white shadow-xl shadow-indigo-600/10 flex items-center justify-center border border-indigo-400/20">
-            <Shield className="h-6 w-6 text-indigo-100" />
+  // ── Step indicator ───────────────────────────────────────────────────────
+  const StepDot = ({ n, active, done }: { n: number; active: boolean; done: boolean }) => (
+    <div className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors ${
+      done ? "bg-blue-600 border-blue-600 text-white" :
+      active ? "bg-white border-blue-600 text-blue-600" :
+      "bg-white border-slate-300 text-slate-400"
+    }`}>
+      {done ? <Check className="w-3.5 h-3.5" /> : n}
+    </div>
+  );
+
+  const stepIndex = regStep === "account" ? 0 : regStep === "company" ? 1 : 2;
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex">
+      {/* ── LEFT BRAND PANEL ──────────────────────────────────────────────── */}
+      <div className="hidden lg:flex lg:w-[44%] bg-white border-r border-slate-200 flex-col justify-between p-12 relative overflow-hidden">
+        {/* Subtle decorative gradient */}
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 via-white to-white pointer-events-none" />
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-blue-100/40 rounded-full blur-3xl pointer-events-none translate-x-1/3 translate-y-1/3" />
+
+        {/* Logo */}
+        <div className="flex items-center gap-3 relative z-10">
+          <div className="bg-blue-600 p-2.5 rounded-xl text-white shadow-md shadow-blue-600/20">
+            <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-1">
-              WebSentinel<span className="text-indigo-500 font-extrabold">.</span>
-            </h1>
-            <p className="text-[9px] uppercase font-mono tracking-widest text-slate-500 font-semibold">Continuous Trust Node</p>
+            <h1 className="text-lg font-semibold text-slate-900 tracking-tight">WebSentinel</h1>
+            <p className="text-[11px] text-slate-500">Regulatory Compliance Intelligence</p>
           </div>
         </div>
 
-        {/* Dynamic dynamic showcase depending on flow state */}
-        <div className="my-auto space-y-8 relative z-10 max-w-lg">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 text-indigo-400 text-[10px] font-mono font-bold uppercase rounded-full border border-indigo-500/20">
-            <Sparkles className="h-3 w-3 text-indigo-400" /> Professional Compliance Platform
-          </div>
-          
-          <div className="space-y-4">
-            <h2 className="text-3xl font-extrabold text-white tracking-tight leading-[1.2]">
-              Real-time vulnerability audits for corporate domains.
+        {/* Value prop */}
+        <div className="my-auto space-y-8 relative z-10 max-w-sm">
+          <div>
+            <h2 className="text-3xl font-bold text-slate-900 leading-snug tracking-tight">
+              Automated compliance audits for enterprise websites.
             </h2>
-            <p className="text-slate-400 text-xs leading-relaxed font-light">
-              We coordinate real-time tracking audits, regulatory checklist management, dynamic visual risk indexing, and automated policy sweeps.
+            <p className="mt-3 text-sm text-slate-500 leading-relaxed">
+              Replace expensive law firm audits with continuous AI-powered scanning across GDPR, HIPAA, SOC 2, WCAG, and CCPA.
             </p>
           </div>
 
-          {/* Secure Trust Badges */}
-          <div className="space-y-3.5 pt-6 border-t border-slate-900">
-            <div className="flex items-start gap-3">
-              <div className="bg-emerald-500/10 text-emerald-400 p-1 rounded-md mt-0.5 border border-emerald-500/10">
-                <ShieldCheck className="h-3.5 w-3.5" />
+          {/* Feature list */}
+          <div className="space-y-4">
+            {[
+              { Icon: Activity,  title: "Real-time scanning",       desc: "Continuous domain monitoring with instant alerts." },
+              { Icon: BarChart3, title: "Executive risk reports",    desc: "Plain-language briefings for legal and C-suite teams." },
+              { Icon: Shield,    title: "Multi-standard coverage",   desc: "GDPR, HIPAA, SOC 2, WCAG, CCPA in one platform." },
+            ].map(({ Icon, title, desc }) => (
+              <div key={title} className="flex items-start gap-3.5">
+                <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0 mt-0.5">
+                  <Icon className="w-4 h-4 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">{title}</p>
+                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{desc}</p>
+                </div>
               </div>
-              <div>
-                <h4 className="text-xs font-bold text-slate-300">ISO 27001 & SOC 2 Ready</h4>
-                <p className="text-[10px] text-slate-500 mt-0.5">Engineered with banking-grade security protocols.</p>
-              </div>
-            </div>
+            ))}
+          </div>
 
-            <div className="flex items-start gap-3">
-              <div className="bg-indigo-500/10 text-indigo-400 p-1 rounded-md mt-0.5 border border-indigo-500/10">
-                <Server className="h-3.5 w-3.5" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-slate-300">Secure Domain Verification</h4>
-                <p className="text-[10px] text-slate-500 mt-0.5">Verification matches against official registry systems to eliminate unauthorized access.</p>
-              </div>
+          {/* Social proof */}
+          <div className="pt-6 border-t border-slate-100">
+            <p className="text-xs text-slate-500 mb-3">Trusted by compliance teams at</p>
+            <div className="flex gap-4">
+              {["FinTech Corp", "MedGroup", "LegalEdge"].map(name => (
+                <span key={name} className="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1 rounded-md">{name}</span>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* Footer info */}
-        <div className="text-[10px] text-slate-500 font-mono tracking-wider flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          ACTIVE CONNECTION: SECURE CRYPTO TUNNEL
+        {/* Bottom trust badge */}
+        <div className="flex items-center gap-2 relative z-10">
+          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="text-[11px] text-slate-500 font-medium">ISO 27001 · SOC 2 Ready · AES-256 encryption</span>
         </div>
       </div>
 
-      {/* DYNAMIC FORM RIGHT PANEL */}
-      <div className="flex-1 flex flex-col justify-center p-6 sm:p-12 md:p-16 lg:p-20 bg-[#070b14] relative overflow-y-auto">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 rounded-full blur-[120px] pointer-events-none" />
-        
-        <div className="w-full max-w-xl mx-auto space-y-6 relative z-10 py-6">
-          
-          {/* Header switch info for mobile */}
-          <div className="flex items-center justify-between md:hidden border-b border-slate-900 pb-4 mb-2">
-            <div className="flex items-center gap-2">
-              <div className="bg-indigo-600 p-1.5 rounded-lg text-white">
-                <Shield className="h-4.5 w-4.5" />
-              </div>
-              <span className="font-bold text-white text-sm tracking-tight">WebSentinel.</span>
-            </div>
-            <button
-              onClick={() => {
-                setIsSignUp(!isSignUp);
-                setVerificationError(null);
-                setLoginError(null);
-              }}
-              className="text-[11px] text-indigo-400 font-bold uppercase tracking-wider"
-            >
-              {isSignUp ? "Login" : "Register"}
-            </button>
+      {/* ── RIGHT FORM PANEL ──────────────────────────────────────────────── */}
+      <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 overflow-y-auto">
+        <div className="w-full max-w-md space-y-6">
+
+          {/* Mobile logo */}
+          <div className="flex items-center gap-2.5 lg:hidden mb-2">
+            <ShieldCheck className="h-6 w-6 text-blue-600" />
+            <span className="text-lg font-semibold text-slate-900">WebSentinel</span>
           </div>
 
-          {/* SIGN IN VIEW */}
-          {!isSignUp ? (
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <span className="text-[9px] font-mono font-bold text-indigo-400 uppercase tracking-widest bg-indigo-500/10 px-2.5 py-1 rounded border border-indigo-500/10">
-                  Secure Access Portal
-                </span>
-                <h3 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl mt-2">
-                  Sign In to Enterprise Node
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed font-light">
-                  Provide authorized corporate email credentials to access compliance analytics and continuous scans.
-                </p>
+          {/* ── LOGIN FORM ────────────────────────────────────────────── */}
+          {!isSignUp && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Sign in</h2>
+                <p className="text-sm text-slate-500 mt-1">Access your compliance workspace</p>
               </div>
 
               {loginError && (
-                <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs rounded-xl p-3.5 flex items-start gap-2.5">
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-500" />
+                <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg px-4 py-3 flex items-start gap-2.5">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{loginError}</span>
                 </div>
               )}
 
               <form onSubmit={handleLoginSubmit} className="space-y-4">
-                {/* Company Link */}
                 <div>
-                  <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Company Legal Entity Name
-                  </label>
+                  <label className={labelCls}>Organisation name</label>
                   <div className="relative">
-                    <input
-                      type="text"
-                      required
-                      value={loginCompany}
-                      onChange={(e) => setLoginCompany(e.target.value)}
-                      placeholder="e.g. FinTech Solutions Ltd"
-                      className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 placeholder-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                    />
-                    <Building2 className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                    <input type="text" required value={loginCompany} onChange={e => setLoginCompany(e.target.value)}
+                      placeholder="Acme Corp Ltd" className={inputCls} />
+                    <Building2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                   </div>
                 </div>
 
-                {/* Email */}
                 <div>
-                  <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Authorized Professional Email
-                  </label>
+                  <label className={labelCls}>Work email</label>
                   <div className="relative">
-                    <input
-                      type="email"
-                      required
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      placeholder="e.g. ibrahim@fintech.com"
-                      className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 placeholder-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                    />
-                    <Mail className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                    <input type="email" required value={loginEmail} onChange={e => setLoginEmail(e.target.value)}
+                      placeholder="you@company.com" className={inputCls} />
+                    <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                   </div>
                 </div>
 
-                {/* Password */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                      Access Password
-                    </label>
-                    <a href="#" className="text-[10px] text-indigo-400 hover:text-indigo-300 transition-all font-mono">Recover Key</a>
+                    <label className={labelCls.replace(" mb-1.5", "")}>Password</label>
+                    <a href="#" className="text-xs text-blue-600 hover:text-blue-700 font-medium">Forgot password?</a>
                   </div>
                   <div className="relative">
-                    <input
-                      type="password"
-                      required
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                    />
-                    <Lock className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                    <input type="password" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)}
+                      placeholder="••••••••" className={inputCls} />
+                    <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                   </div>
                 </div>
 
-                {/* Terms of Service */}
-                <div className="flex items-start gap-2.5 text-[11px] text-slate-500 leading-normal py-1">
-                  <input type="checkbox" defaultChecked required className="mt-0.5 rounded border-slate-850 bg-slate-950 text-indigo-600 accent-indigo-500" />
-                  <span>
-                    Confirm secure device login. I agree to comply with corporate security standards.
-                  </span>
+                <div className="flex items-start gap-2.5 text-sm text-slate-600 py-0.5">
+                  <input type="checkbox" defaultChecked required
+                    className="mt-0.5 rounded border-slate-300 text-blue-600 accent-blue-600" />
+                  <span>I confirm this is a secure, authorised device</span>
                 </div>
 
-                {/* Action button */}
-                <button
-                  type="submit"
-                  disabled={loginLoading}
-                  className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-3 px-5 rounded-xl shadow-lg shadow-indigo-600/10 hover:shadow-indigo-600/20 transition-all duration-200 flex items-center justify-center gap-2 font-mono uppercase tracking-wider cursor-pointer"
-                >
+                <button type="submit" disabled={loginLoading}
+                  className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-70 text-white font-semibold text-sm py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm">
                   {loginLoading ? (
-                    <>
-                      <RefreshCw className="h-4 w-4 animate-spin text-white" />
-                      <span>Verifying Session Tokens...</span>
-                    </>
+                    <><RefreshCw className="h-4 w-4 animate-spin" /> Signing in…</>
                   ) : (
-                    <>
-                      <span>Sign In to Dashboard</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </>
+                    <><span>Sign in to dashboard</span><ArrowRight className="h-4 w-4" /></>
                   )}
                 </button>
               </form>
 
-              {/* Toggle to Signup */}
-              <div className="text-center pt-3 border-t border-slate-900/80">
-                <p className="text-xs text-slate-400">
-                  New enterprise client?{" "}
-                  <button
-                    onClick={() => {
-                      setIsSignUp(true);
-                      setRegStep("account");
-                      setVerificationError(null);
-                    }}
-                    className="text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-4"
-                  >
-                    Register verified organization
-                  </button>
-                </p>
-              </div>
+              <p className="text-center text-sm text-slate-500">
+                New to WebSentinel?{" "}
+                <button onClick={() => { setIsSignUp(true); setRegStep("account"); setVerificationError(null); }}
+                  className="text-blue-600 hover:text-blue-700 font-semibold">
+                  Create an account
+                </button>
+              </p>
             </div>
-          ) : (
-            
-            /* MULTI-STEP SIGN UP FLOW */
-            <div className="space-y-6">
-              
-              {/* STEP INDICATOR BAR */}
-              <div className="flex items-center justify-between pb-4 border-b border-slate-900">
-                <div className="flex items-center gap-2">
-                  <div className={`h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                    regStep === "account" ? "bg-indigo-600 text-white font-mono" : "bg-slate-800 text-slate-400 font-mono"
-                  }`}>1</div>
-                  <span className={`text-xs ${regStep === "account" ? "text-slate-200 font-bold" : "text-slate-500 font-normal"}`}>Account</span>
+          )}
+
+          {/* ── REGISTRATION FLOW ─────────────────────────────────────── */}
+          {isSignUp && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm space-y-6">
+              {/* Step indicator */}
+              {regStep !== "welcome" && (
+                <div className="flex items-center gap-0">
+                  {["Account", "Company", "Verify"].map((label, idx) => (
+                    <React.Fragment key={label}>
+                      <div className="flex flex-col items-center gap-1">
+                        <StepDot n={idx + 1} active={stepIndex === idx} done={stepIndex > idx} />
+                        <span className={`text-[10px] font-medium ${stepIndex === idx ? "text-blue-600" : stepIndex > idx ? "text-slate-600" : "text-slate-400"}`}>
+                          {label}
+                        </span>
+                      </div>
+                      {idx < 2 && (
+                        <div className={`flex-1 h-px mx-2 mb-4 ${stepIndex > idx ? "bg-blue-600" : "bg-slate-200"}`} />
+                      )}
+                    </React.Fragment>
+                  ))}
                 </div>
-                
-                <div className="h-px bg-slate-850 flex-1 mx-4" />
+              )}
 
-                <div className="flex items-center gap-2">
-                  <div className={`h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                    regStep === "company" ? "bg-indigo-600 text-white font-mono" : "bg-slate-800 text-slate-400 font-mono"
-                  }`}>2</div>
-                  <span className={`text-xs ${regStep === "company" ? "text-slate-200 font-bold" : "text-slate-500"}`}>Company Details</span>
-                </div>
-
-                <div className="h-px bg-slate-850 flex-1 mx-4" />
-
-                <div className="flex items-center gap-2">
-                  <div className={`h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                    regStep === "verification" || regStep === "welcome" ? "bg-indigo-600 text-white font-mono" : "bg-slate-800 text-slate-400 font-mono"
-                  }`}>3</div>
-                  <span className={`text-xs ${regStep === "verification" || regStep === "welcome" ? "text-slate-200 font-bold" : "text-slate-500"}`}>Verification</span>
-                </div>
-              </div>
-
-              {/* STEP 1: ACCOUNT PARAMETERS */}
+              {/* STEP 1: Account */}
               {regStep === "account" && (
                 <div className="space-y-5">
-                  <div className="space-y-1">
-                    <span className="text-[9px] font-mono font-bold text-indigo-400 uppercase tracking-widest bg-indigo-500/10 px-2.5 py-1 rounded border border-indigo-500/10">
-                      Step 1 of 3: Security Officers
-                    </span>
-                    <h3 className="text-xl font-extrabold tracking-tight text-white mt-1.5">
-                      Create Secure Administrative Credentials
-                    </h3>
-                    <p className="text-xs text-slate-400 font-light leading-relaxed">
-                      Initialize the security key and administrative ownership associated with the corporate domain.
-                    </p>
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-900">Create your account</h2>
+                    <p className="text-sm text-slate-500 mt-1">Step 1 of 3 — Security credentials</p>
                   </div>
 
                   {verificationError && (
-                    <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs rounded-xl p-3 flex items-start gap-2">
-                      <AlertCircle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
-                      <span>{verificationError}</span>
+                    <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg px-4 py-3 flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" /><span>{verificationError}</span>
                     </div>
                   )}
 
                   <form onSubmit={nextToCompany} className="space-y-4">
-                    {/* Authorized Officer Name */}
                     <div>
-                      <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                        Authorized Security Officer Full Name
-                      </label>
+                      <label className={labelCls}>Full name</label>
                       <div className="relative">
-                        <input
-                          type="text"
-                          required
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder="e.g. Ibrahim Fayez"
-                          className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 placeholder-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                        />
-                        <User className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                        <input type="text" required value={fullName} onChange={e => setFullName(e.target.value)}
+                          placeholder="Jane Smith" className={inputCls} />
+                        <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                       </div>
                     </div>
-
-                    {/* Email */}
                     <div>
-                      <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                        Corporate Primary Email Address
-                      </label>
+                      <label className={labelCls}>Work email</label>
                       <div className="relative">
-                        <input
-                          type="email"
-                          required
-                          value={corpEmail}
-                          onChange={(e) => setCorpEmail(e.target.value)}
-                          placeholder="e.g. ibrahim@fintech-solutions.com"
-                          className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 placeholder-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                        />
-                        <Mail className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                        <input type="email" required value={corpEmail} onChange={e => setCorpEmail(e.target.value)}
+                          placeholder="you@company.com" className={inputCls} />
+                        <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                       </div>
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* Password */}
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                          Secure Key (Min 8 characters)
-                        </label>
+                        <label className={labelCls}>Password</label>
                         <div className="relative">
-                          <input
-                            type="password"
-                            required
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="••••••••"
-                            className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                          />
-                          <Lock className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                          <input type="password" required value={password} onChange={e => setPassword(e.target.value)}
+                            placeholder="Min. 8 characters" className={inputCls} />
+                          <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                         </div>
                       </div>
-
-                      {/* Confirm Password */}
                       <div>
-                        <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                          Confirm Secure Key
-                        </label>
+                        <label className={labelCls}>Confirm password</label>
                         <div className="relative">
-                          <input
-                            type="password"
-                            required
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            placeholder="••••••••"
-                            className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                          />
-                          <Lock className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                          <input type="password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}
+                            placeholder="Repeat password" className={inputCls} />
+                          <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                         </div>
                       </div>
                     </div>
-
-                    <div className="bg-slate-900/40 rounded-xl p-3.5 border border-slate-800/80 text-[11px] text-slate-400 leading-normal">
-                      🛡️ <strong>Note:</strong> Enterprise account creation initiates automatic audit logs. Verification checks are cross-referenced with your corporate email domain in the next step.
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-3 px-5 rounded-xl shadow-lg shadow-indigo-600/10 hover:shadow-indigo-600/20 transition-all duration-200 flex items-center justify-center gap-2 font-mono uppercase tracking-wider cursor-pointer"
-                    >
-                      <span>Continue to Company Details</span>
-                      <ArrowRight className="h-4.5 w-4.5" />
+                    <button type="submit"
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm">
+                      Continue <ArrowRight className="h-4 w-4" />
                     </button>
                   </form>
                 </div>
               )}
 
-              {/* STEP 2: COMPANY VERIFICATION PARAMS */}
+              {/* STEP 2: Company */}
               {regStep === "company" && (
                 <div className="space-y-5">
-                  <div className="space-y-1">
-                    <span className="text-[9px] font-mono font-bold text-indigo-400 uppercase tracking-widest bg-indigo-500/10 px-2.5 py-1 rounded border border-indigo-500/10">
-                      Step 2 of 3: Legal Entity Parameters
-                    </span>
-                    <h3 className="text-xl font-extrabold tracking-tight text-white mt-1.5">
-                      Verify Corporate Authority
-                    </h3>
-                    <p className="text-xs text-slate-400 font-light leading-relaxed">
-                      We require legitimate regulatory identifiers to cross-reference registered compliance certificates with global databases.
-                    </p>
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-900">Company details</h2>
+                    <p className="text-sm text-slate-500 mt-1">Step 2 of 3 — Legal entity information</p>
                   </div>
 
                   {verificationError && (
-                    <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs rounded-xl p-3 flex items-start gap-2">
-                      <AlertCircle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
-                      <span>{verificationError}</span>
+                    <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg px-4 py-3 flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" /><span>{verificationError}</span>
                     </div>
                   )}
 
                   <form onSubmit={nextToVerification} className="space-y-4">
-                    {/* Legal Company Name */}
                     <div>
-                      <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                        Registered Company Legal Name
-                      </label>
+                      <label className={labelCls}>Registered company name</label>
                       <div className="relative">
-                        <input
-                          type="text"
-                          required
-                          value={companyName}
-                          onChange={(e) => setCompanyName(e.target.value)}
-                          placeholder="e.g. FinTech Solutions Ltd"
-                          className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 placeholder-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                        />
-                        <Building2 className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                        <input type="text" required value={companyName} onChange={e => setCompanyName(e.target.value)}
+                          placeholder="Acme Technologies Ltd" className={inputCls} />
+                        <Building2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                       </div>
                     </div>
-
-                    {/* Corporate website and registration number */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* Website */}
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                          Primary Corporate Domain
-                        </label>
+                        <label className={labelCls}>Primary domain</label>
                         <div className="relative">
-                          <input
-                            type="text"
-                            required
-                            value={companyWebsite}
-                            onChange={(e) => setCompanyWebsite(e.target.value)}
-                            placeholder="e.g. fintech-solutions.com"
-                            className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 placeholder-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                          />
-                          <Globe className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                          <input type="text" required value={companyWebsite} onChange={e => setCompanyWebsite(e.target.value)}
+                            placeholder="acmecorp.com" className={inputCls} />
+                          <Globe className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                         </div>
                       </div>
-
-                      {/* Registration Number */}
                       <div>
-                        <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                          Company Registration No (CRN)
-                        </label>
+                        <label className={labelCls}>Company reg. number</label>
                         <div className="relative">
-                          <input
-                            type="text"
-                            required
-                            value={registrationNo}
-                            onChange={(e) => setRegistrationNo(e.target.value)}
-                            placeholder="e.g. CRN-1049285-B"
-                            className="w-full bg-[#030509]/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs text-slate-200 placeholder-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/25 font-mono transition-all duration-200"
-                          />
-                          <Landmark className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-600" />
+                          <input type="text" required value={registrationNo} onChange={e => setRegistrationNo(e.target.value)}
+                            placeholder="CRN-10492" className={inputCls} />
+                          <Landmark className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                         </div>
                       </div>
                     </div>
-
-                    {/* Sector, Employee & Location Selectors */}
                     <div className="grid grid-cols-3 gap-3">
-                      <div>
-                        <label className="block text-[9px] font-mono font-bold uppercase text-slate-400 mb-1.5">
-                          Sector
-                        </label>
-                        <select
-                          value={industry}
-                          onChange={(e) => setIndustry(e.target.value)}
-                          className="w-full bg-[#030509]/80 border border-slate-800 rounded-lg p-2.5 text-[11px] text-slate-350 focus:outline-none focus:border-indigo-500 font-mono"
-                        >
-                          <option value="FinTech">FinTech</option>
-                          <option value="Healthcare">Healthcare</option>
-                          <option value="SaaS">SaaS/B2B</option>
-                          <option value="E-Commerce">E-Commerce</option>
-                          <option value="Cybersecurity">Security</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[9px] font-mono font-bold uppercase text-slate-400 mb-1.5">
-                          Employee Scale
-                        </label>
-                        <select
-                          value={employeeCount}
-                          onChange={(e) => setEmployeeCount(e.target.value)}
-                          className="w-full bg-[#030509]/80 border border-slate-800 rounded-lg p-2.5 text-[11px] text-slate-350 focus:outline-none focus:border-indigo-500 font-mono"
-                        >
-                          <option value="1-10">1 - 10</option>
-                          <option value="11-49">11 - 49</option>
-                          <option value="50-250">50 - 250</option>
-                          <option value="251-1000">251 - 1000</option>
-                          <option value="1000+">1000+</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[9px] font-mono font-bold uppercase text-slate-400 mb-1.5">
-                          Primary Locale
-                        </label>
-                        <select
-                          value={jurisdiction}
-                          onChange={(e) => setJurisdiction(e.target.value)}
-                          className="w-full bg-[#030509]/80 border border-slate-800 rounded-lg p-2.5 text-[11px] text-slate-350 focus:outline-none focus:border-indigo-500 font-mono"
-                        >
-                          <option value="US-East">US East (N. Virginia)</option>
-                          <option value="US-West">US West (Oregon)</option>
-                          <option value="EU-Central">EU (Frankfurt)</option>
-                          <option value="UK-London">UK (London)</option>
-                          <option value="AP-Southeast">AP (Singapore)</option>
-                        </select>
-                      </div>
+                      {[
+                        { label: "Sector", val: industry, set: setIndustry, options: ["FinTech","Healthcare","SaaS/B2B","E-Commerce","Security"] },
+                        { label: "Employees", val: employeeCount, set: setEmployeeCount, options: ["1-10","11-49","50-250","251-1000","1000+"] },
+                        { label: "Region", val: jurisdiction, set: setJurisdiction, options: ["EU-Central","US-East","US-West","UK-London","AP-Southeast"] },
+                      ].map(({ label, val, set, options }) => (
+                        <div key={label}>
+                          <label className={labelCls}>{label}</label>
+                          <select value={val} onChange={e => set(e.target.value)}
+                            className="w-full border border-slate-300 rounded-lg py-2.5 px-3 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            {options.map(o => <option key={o} value={o}>{o}</option>)}
+                          </select>
+                        </div>
+                      ))}
                     </div>
-
-                    {/* Navigation Buttons */}
-                    <div className="flex gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setRegStep("account")}
-                        className="flex-1 border border-slate-800 hover:border-slate-700 text-slate-300 font-bold text-xs py-3 px-4 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 font-mono uppercase"
-                      >
-                        <ArrowLeft className="h-4 w-4" />
-                        <span>Back</span>
+                    <div className="flex gap-3 pt-1">
+                      <button type="button" onClick={() => setRegStep("account")}
+                        className="flex-1 border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2">
+                        <ArrowLeft className="h-4 w-4" /> Back
                       </button>
-
-                      <button
-                        type="submit"
-                        className="flex-[2] bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-3 px-5 rounded-xl shadow-lg shadow-indigo-600/10 hover:shadow-indigo-600/25 transition-all duration-200 flex items-center justify-center gap-2 font-mono uppercase tracking-wider cursor-pointer"
-                      >
-                        <span>Initiate Verification</span>
-                        <ArrowRight className="h-4.5 w-4.5" />
+                      <button type="submit"
+                        className="flex-[2] bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm">
+                        Verify company <ArrowRight className="h-4 w-4" />
                       </button>
                     </div>
                   </form>
                 </div>
               )}
 
-              {/* STEP 3: AUTOMATED VERIFICATION TELEMETRY LOOKUP */}
+              {/* STEP 3: Verification */}
               {regStep === "verification" && (
                 <div className="space-y-5">
-                  <div className="space-y-1">
-                    <span className="text-[9px] font-mono font-bold text-indigo-400 uppercase tracking-widest bg-indigo-500/10 px-2.5 py-1 rounded border border-indigo-500/10">
-                      Step 3 of 3: Global Registry Verification
-                    </span>
-                    <h3 className="text-xl font-extrabold tracking-tight text-white mt-1.5">
-                      Verify Corporate Authenticity
-                    </h3>
-                    <p className="text-xs text-slate-400 font-light leading-relaxed">
-                      Please wait while WebSentinel's secure proxy network executes legal entity DNS lookups and checks registration records.
-                    </p>
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-900">Verifying your organisation</h2>
+                    <p className="text-sm text-slate-500 mt-1">Step 3 of 3 — Registry lookup</p>
                   </div>
 
-                  {/* Verification Console Window */}
-                  <div className="bg-[#030509] border border-slate-800 rounded-xl overflow-hidden shadow-2xl font-mono text-[11px] leading-relaxed">
-                    <div className="bg-slate-900 px-4 py-2 flex items-center justify-between border-b border-slate-800/80">
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse" />
-                        <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">VERIFICATION_NODE_STREAM</span>
+                  {/* Verification terminal */}
+                  <div className="bg-slate-900 rounded-xl overflow-hidden border border-slate-700">
+                    <div className="bg-slate-800 px-4 py-2.5 flex items-center justify-between border-b border-slate-700">
+                      <div className="flex items-center gap-2">
+                        <span className={`h-2 w-2 rounded-full ${verificationLoading ? "bg-blue-500 animate-pulse" : isVerified ? "bg-emerald-500" : "bg-slate-500"}`} />
+                        <span className="text-xs font-mono text-slate-300">VERIFICATION_STREAM</span>
                       </div>
-                      <span className="text-[9px] text-slate-500 uppercase">TLS 1.3 Active</span>
+                      <span className="text-[10px] text-slate-500 font-mono">TLS 1.3</span>
                     </div>
-
-                    <div className="p-4 space-y-2 h-44 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-800">
-                      {verificationLogs.map((log, index) => (
-                        <div 
-                          key={index} 
-                          className={`${
-                            log && log.includes("[SUCCESS]") 
-                              ? "text-emerald-400 font-bold" 
-                              : log && log.includes("Error") 
-                                ? "text-rose-400" 
-                                : "text-slate-400"
-                          } animate-fade-in`}
-                        >
-                          {log}
+                    <div className="p-4 space-y-1.5 h-40 overflow-y-auto font-mono text-xs">
+                      {verificationLogs.map((log, idx) => (
+                        <div key={idx} className={`${idx === verificationLogs.length - 1 && verificationLoading ? "text-blue-400" : "text-slate-400"}`}>
+                          <span className="text-slate-600 mr-2">[{String(idx + 1).padStart(2, "0")}]</span>{log}
                         </div>
                       ))}
-
                       {verificationLoading && (
-                        <div className="flex items-center gap-2 text-indigo-400 animate-pulse mt-1">
-                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                          <span>Searching federal registers...</span>
+                        <div className="flex items-center gap-2 text-blue-400 animate-pulse">
+                          <RefreshCw className="h-3 w-3 animate-spin" /> Searching federal registers…
                         </div>
                       )}
-
                       {!verificationLoading && isVerified && (
-                        <div className="mt-3 p-3 bg-emerald-500/5 rounded border border-emerald-500/20 text-emerald-400 font-bold text-[11px] flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 shrink-0" />
-                          <span>ALL CHECKS PASSED: Legal standing verified successfully!</span>
+                        <div className="mt-2 p-2.5 bg-emerald-500/10 rounded border border-emerald-500/30 text-emerald-400 flex items-center gap-2 font-semibold">
+                          <CheckCircle2 className="h-4 w-4 shrink-0" /> All checks passed — entity verified.
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {/* Compliance Selection */}
+                  {/* Framework selection (shown after verification) */}
                   {isVerified && (
-                    <div className="space-y-3.5 border-t border-slate-900 pt-4 animate-fade-in">
-                      <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                        Select Regulatory Frameworks to Monitor:
-                      </label>
-                      <div className="grid grid-cols-1 gap-2">
-                        {availableStandards.map(standard => (
-                          <button
-                            key={standard.id}
-                            type="button"
-                            onClick={() => toggleStandard(standard.id)}
-                            className={`p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
-                              selectedStandards?.includes(standard.id)
-                                ? "bg-indigo-600/10 border-indigo-500 text-slate-100 shadow-sm"
-                                : "bg-[#030509]/60 border-slate-850 text-slate-400 hover:border-slate-800"
-                            }`}
-                          >
-                            <span className="text-xs font-semibold">{standard.name}</span>
-                            <div className={`h-4.5 w-4.5 rounded-full flex items-center justify-center border ${
-                              selectedStandards?.includes(standard.id)
-                                ? "bg-indigo-500 border-indigo-400 text-white"
-                                : "border-slate-800 text-transparent"
+                    <div className="space-y-3 animate-fade-in">
+                      <label className="block text-sm font-semibold text-slate-700">Select compliance frameworks to monitor</label>
+                      <div className="space-y-2">
+                        {availableStandards.map(std => (
+                          <button key={std.id} type="button" onClick={() => toggleStandard(std.id)}
+                            className={`w-full p-3 rounded-lg border text-left flex items-center justify-between transition-all text-sm ${
+                              selectedStandards.includes(std.id)
+                                ? "bg-blue-50 border-blue-300 text-blue-800"
+                                : "bg-white border-slate-200 text-slate-700 hover:border-slate-300"
                             }`}>
-                              <Check className="h-3 w-3" />
+                            <span className="font-medium">{std.name}</span>
+                            <div className={`h-5 w-5 rounded flex items-center justify-center border-2 transition-colors ${
+                              selectedStandards.includes(std.id) ? "bg-blue-600 border-blue-600" : "border-slate-300"
+                            }`}>
+                              {selectedStandards.includes(std.id) && <Check className="h-3 w-3 text-white" />}
                             </div>
                           </button>
                         ))}
@@ -816,139 +511,92 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
                     </div>
                   )}
 
-                  {/* Navigation & Controls */}
                   <div className="flex gap-3">
-                    <button
-                      type="button"
-                      disabled={verificationLoading}
-                      onClick={() => {
-                        setRegStep("company");
-                        setIsVerified(false);
-                      }}
-                      className="flex-1 border border-slate-800 hover:border-slate-700 text-slate-300 font-bold text-xs py-3 px-4 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 font-mono uppercase cursor-pointer disabled:opacity-50"
-                    >
-                      <ArrowLeft className="h-4 w-4" />
-                      <span>Back</span>
+                    <button type="button" disabled={verificationLoading}
+                      onClick={() => { setRegStep("company"); setIsVerified(false); }}
+                      className="flex-1 border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-700 font-semibold text-sm py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2">
+                      <ArrowLeft className="h-4 w-4" /> Back
                     </button>
-
                     {isVerified ? (
-                      <button
-                        type="button"
-                        onClick={handleCompleteRegistration}
-                        className="flex-[2] bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-3 px-5 rounded-xl shadow-lg shadow-emerald-600/10 hover:shadow-emerald-600/25 transition-all duration-200 flex items-center justify-center gap-2 font-mono uppercase tracking-wider cursor-pointer animate-pulse-slow"
-                      >
-                        <span>Finalize Onboarding</span>
-                        <ArrowRight className="h-4.5 w-4.5" />
+                      <button type="button" onClick={handleCompleteRegistration}
+                        className="flex-[2] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm">
+                        Complete setup <ArrowRight className="h-4 w-4" />
                       </button>
                     ) : (
-                      <button
-                        type="button"
-                        disabled={verificationLoading}
-                        onClick={runCompanyVerification}
-                        className="flex-[2] border border-slate-800 hover:border-slate-700 text-indigo-400 font-bold text-xs py-3 px-5 rounded-xl flex items-center justify-center gap-2 font-mono uppercase cursor-pointer disabled:opacity-50"
-                      >
-                        <RefreshCw className="h-4 w-4 shrink-0" />
-                        <span>Retry Audit</span>
+                      <button type="button" disabled={verificationLoading} onClick={runCompanyVerification}
+                        className="flex-[2] border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-700 font-semibold text-sm py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2">
+                        <RefreshCw className="h-4 w-4" /> Retry verification
                       </button>
                     )}
                   </div>
                 </div>
               )}
 
-              {/* STEP 4: ENTERPRISE WELCOME EXPERIENCE */}
+              {/* STEP 4: Welcome */}
               {regStep === "welcome" && (
-                <div className="space-y-6 text-center py-4 animate-scale-up">
-                  <div className="mx-auto bg-gradient-to-tr from-emerald-500 to-teal-500 p-4 rounded-full text-white shadow-2xl shadow-emerald-500/20 flex items-center justify-center w-16 h-16">
-                    <ShieldCheck className="h-9 w-9 text-white" />
+                <div className="space-y-6 text-center py-2">
+                  <div className="mx-auto w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center border-2 border-emerald-200">
+                    <ShieldCheck className="h-8 w-8 text-emerald-600" />
                   </div>
-
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded border border-emerald-500/10">
-                      ONBOARDING VERIFICATION COMPLETED
+                  <div>
+                    <span className="inline-block text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full mb-3">
+                      Onboarding complete
                     </span>
-                    <h3 className="text-2xl font-extrabold tracking-tight text-white mt-3">
-                      Welcome, Security Officer {fullName}!
-                    </h3>
-                    <p className="text-xs text-slate-400 leading-relaxed max-w-md mx-auto">
-                      Your business environment is fully active. WebSentinel has provisioned a dedicated compliance workspace for <strong>{companyName}</strong>.
+                    <h2 className="text-2xl font-bold text-slate-900">Welcome, {fullName.split(" ")[0]}!</h2>
+                    <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+                      Your compliance workspace for <strong>{companyName}</strong> is ready.
                     </p>
                   </div>
 
-                  {/* Summary of Active Assets Card */}
-                  <div className="bg-[#030509]/90 border border-slate-800/80 rounded-xl p-4 text-left space-y-3.5 max-w-md mx-auto font-sans">
-                    <div className="text-[10px] font-mono text-slate-500 uppercase tracking-wider border-b border-slate-900 pb-1.5 font-bold">
-                      Provisioned Space Parameters
+                  {/* Summary card */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 text-left space-y-3">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Workspace summary</p>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      {[
+                        ["Organisation", companyName],
+                        ["Registration", registrationNo],
+                        ["Sector", `${industry} · ${employeeCount} employees`],
+                        ["Region", jurisdiction],
+                      ].map(([k, v]) => (
+                        <div key={k}>
+                          <span className="text-xs text-slate-500 block">{k}</span>
+                          <span className="font-semibold text-slate-800">{v}</span>
+                        </div>
+                      ))}
                     </div>
-                    
-                    <div className="grid grid-cols-2 gap-3 text-[11px]">
-                      <div>
-                        <span className="text-slate-500 block">Organization</span>
-                        <strong className="text-slate-200">{companyName}</strong>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 block">Registry CRN</span>
-                        <strong className="text-slate-250 font-mono">{registrationNo}</strong>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 block">Assigned Sector</span>
-                        <strong className="text-slate-200">{industry} ({employeeCount} users)</strong>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 block">Workspace Cluster</span>
-                        <strong className="text-indigo-400 font-mono">{jurisdiction} Node</strong>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-900">
-                      <span className="text-slate-500 text-[10px] block mb-1.5">Monitored Compliance Regimes:</span>
+                    <div className="pt-2 border-t border-slate-200">
+                      <p className="text-xs text-slate-500 mb-2">Active compliance frameworks</p>
                       <div className="flex flex-wrap gap-1.5">
                         {selectedStandards.map(std => (
-                          <span key={std} className="bg-indigo-950/50 border border-indigo-500/20 text-indigo-300 text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded">
-                            {std} Continuous
-                          </span>
+                          <span key={std} className="text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-md">{std}</span>
                         ))}
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-[11px] text-slate-500 leading-normal max-w-md mx-auto font-sans">
-                    🔑 Security credentials are encrypted with hardware-bound keys. Direct API access credentials have been initialized and logged in your control center.
-                  </div>
-
-                  <button
-                    onClick={handleFinalWelcomeConfirm}
-                    className="w-full max-w-md mx-auto bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-bold text-xs py-3.5 px-6 rounded-xl shadow-xl shadow-indigo-600/20 transition-all duration-200 flex items-center justify-center gap-2 font-mono uppercase tracking-wider cursor-pointer"
-                  >
-                    <span>Establish Connection and Enter Workspace</span>
-                    <ArrowRight className="h-4.5 w-4.5" />
+                  <button onClick={() => onLoginSuccess(corpEmail, companyName)}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm">
+                    Enter workspace <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               )}
 
-              {/* Toggle Back to Login (Only show if not on the welcome page) */}
               {regStep !== "welcome" && (
-                <div className="text-center pt-3 border-t border-slate-900/80">
-                  <p className="text-xs text-slate-400">
-                    Already have an established organization?{" "}
-                    <button
-                      onClick={() => {
-                        setIsSignUp(false);
-                        setVerificationError(null);
-                      }}
-                      className="text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-4"
-                    >
-                      Sign In here
-                    </button>
-                  </p>
-                </div>
+                <p className="text-center text-sm text-slate-500 pt-1">
+                  Already have an account?{" "}
+                  <button onClick={() => { setIsSignUp(false); setVerificationError(null); }}
+                    className="text-blue-600 hover:text-blue-700 font-semibold">Sign in</button>
+                </p>
               )}
-
             </div>
           )}
 
+          {/* Legal note */}
+          <p className="text-center text-[11px] text-slate-400 leading-relaxed px-4">
+            WebSentinel provides automated compliance scanning for informational purposes only and does not constitute legal counsel.
+          </p>
         </div>
       </div>
-
     </div>
   );
 }

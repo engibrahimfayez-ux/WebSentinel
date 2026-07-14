@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { ShieldAlert, Shield, Loader2, Key, Users, Eye, Database, CheckCircle, AlertTriangle, HelpCircle, Search, Clock, BarChart3, Sparkles, FileText, Globe, Server, Map, Target } from "lucide-react";
-import Header from "./components/Header";
-import Footer from "./components/Footer";
+import {
+  ShieldCheck, Shield, Loader2, Activity, History, FileText,
+  Settings, Bell, Search, Building, Zap, ChevronDown, Globe,
+  BarChart3, AlertTriangle, ShieldAlert, ArrowUpRight, Play,
+  CheckCircle, ChevronRight, LogOut, Clock, Target, Server,
+  Map, Users, Database, Crown, Sparkles, Lock, Info,
+} from "lucide-react";
 import ScanConsole from "./components/ScanConsole";
 import ReportViewer from "./components/ReportViewer";
 import HistoryList from "./components/HistoryList";
@@ -20,47 +24,71 @@ import BenchmarkComparison from "./components/BenchmarkComparison";
 import { ScanResult, SubscriptionStatus, IntegrationStatus } from "./types";
 import { useToast } from "./components/ToastContext";
 
+type Tab =
+  | "scanner" | "history" | "scheduler" | "analytics" | "benchmarks"
+  | "consent" | "policies" | "vendors" | "data-map" | "incidents"
+  | "dsar" | "integrations";
+
+const NAV_PRIMARY: { tab: Tab; label: string; Icon: React.ElementType }[] = [
+  { tab: "scanner",      label: "Scanner",              Icon: Activity     },
+  { tab: "history",      label: "Scan History",         Icon: History      },
+  { tab: "analytics",    label: "Analytics",            Icon: BarChart3    },
+  { tab: "scheduler",    label: "Monitoring",           Icon: Clock        },
+  { tab: "benchmarks",   label: "Benchmarks",           Icon: Target       },
+];
+
+const NAV_SECONDARY: { tab: Tab; label: string; Icon: React.ElementType }[] = [
+  { tab: "consent",      label: "Consent Manager",      Icon: Globe        },
+  { tab: "policies",     label: "Policies",             Icon: FileText     },
+  { tab: "vendors",      label: "Vendor Risk",          Icon: Server       },
+  { tab: "data-map",     label: "Data Map",             Icon: Map          },
+  { tab: "incidents",    label: "Incidents",            Icon: ShieldAlert  },
+  { tab: "dsar",         label: "DSAR Portal",          Icon: Users        },
+  { tab: "integrations", label: "Integrations",         Icon: Database     },
+];
+
+const PAGE_TITLES: Record<Tab, string> = {
+  scanner:      "Compliance Scanner",
+  history:      "Scan History",
+  analytics:    "Executive Analytics",
+  scheduler:    "Continuous Monitoring",
+  benchmarks:   "Benchmarks",
+  consent:      "Consent Manager",
+  policies:     "Policy Generator",
+  vendors:      "Vendor Risk",
+  "data-map":   "Data Mapping",
+  incidents:    "Incident Register",
+  dsar:         "DSAR Portal",
+  integrations: "Integrations",
+};
+
 export default function App() {
-  const { successToast, errorToast, infoToast, warningToast } = useToast();
+  const { successToast, errorToast, infoToast } = useToast();
 
-  // Authentication & Role Management States
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem("websentinel_auth") === "true";
-  });
-  const [companyName, setCompanyName] = useState<string>(() => {
-    return localStorage.getItem("websentinel_company") || "FinTech Enterprise Solutions";
-  });
-  const [currentRole, setCurrentRole] = useState<"admin" | "client">("client");
-
-  // State managers
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
+    () => localStorage.getItem("websentinel_auth") === "true"
+  );
+  const [companyName, setCompanyName] = useState<string>(
+    () => localStorage.getItem("websentinel_company") || "Acme Corp"
+  );
   const [integrations, setIntegrations] = useState<IntegrationStatus>({
-    supabase: false,
-    lemonSqueezy: false,
-    resend: false,
-    gemini: false,
+    supabase: false, lemonSqueezy: false, resend: false, gemini: false,
   });
-
   const [subscription, setSubscription] = useState<SubscriptionStatus>({
-    tier: "free",
-    active: false,
-    customerId: null,
-    subscriptionId: null,
-    renewsAt: null,
+    tier: "free", active: false, customerId: null, subscriptionId: null, renewsAt: null,
   });
-
   const [scans, setScans] = useState<ScanResult[]>([]);
   const [activeScan, setActiveScan] = useState<ScanResult | null>(null);
-  
-  const [userEmail, setUserEmail] = useState(() => {
-    return localStorage.getItem("websentinel_email") || "";
-  });
+  const [userEmail, setUserEmail] = useState(
+    () => localStorage.getItem("websentinel_email") || ""
+  );
   const [isScanning, setIsScanning] = useState(false);
   const [isBillingOpen, setIsBillingOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"scanner" | "scheduler" | "analytics" | "benchmarks" | "consent" | "policies" | "vendors" | "data-map" | "incidents" | "dsar" | "integrations">("scanner");
+  const [activeTab, setActiveTab] = useState<Tab>("scanner");
   const [error, setError] = useState<string | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [profileOpen, setProfileOpen] = useState(false);
 
-  // Initialize and fetch app data on startup
   const fetchAppDataForEmail = async (targetEmail: string) => {
     try {
       const emailParam = encodeURIComponent(targetEmail);
@@ -69,35 +97,24 @@ export default function App() {
         fetch(`/api/subscription?email=${emailParam}`),
         fetch(`/api/history?email=${emailParam}`),
       ]);
-
       if (configRes.ok) setIntegrations(await configRes.json());
       if (subRes.ok) setSubscription(await subRes.json());
       if (historyRes.ok) {
-        const historyData = await historyRes.json();
-        setScans(historyData);
-        if (historyData.length > 0) {
-          setActiveScan(historyData[0]); // Load newest by default
-        } else {
-          setActiveScan(null);
-        }
+        const data = await historyRes.json();
+        setScans(data);
+        setActiveScan(data.length > 0 ? data[0] : null);
       }
-    } catch (e) {
-      console.error("Failed to load initial full-stack data:", e);
-      setError("WebSentinel API server is currently initializing or unreachable. Please verify system logs.");
+    } catch {
+      setError("WebSentinel API server is initializing or unreachable.");
     } finally {
       setInitialLoading(false);
     }
-  };
-
-  const fetchAppData = async () => {
-    await fetchAppDataForEmail(userEmail);
   };
 
   const handleLogin = (email: string, company: string) => {
     setIsAuthenticated(true);
     setUserEmail(email);
     setCompanyName(company);
-    setCurrentRole("client");
     localStorage.setItem("websentinel_auth", "true");
     localStorage.setItem("websentinel_company", company);
     localStorage.setItem("websentinel_email", email);
@@ -112,32 +129,26 @@ export default function App() {
   };
 
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("billing_success") === "true") {
-      const emailQuery = urlParams.get("email");
-      if (emailQuery) {
-        const cleanMail = emailQuery.trim().toLowerCase();
-        setUserEmail(cleanMail);
-        localStorage.setItem("websentinel_email", cleanMail);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("billing_success") === "true") {
+      const em = params.get("email");
+      if (em) {
+        const clean = em.trim().toLowerCase();
+        setUserEmail(clean);
+        localStorage.setItem("websentinel_email", clean);
         localStorage.setItem("websentinel_auth", "true");
         setIsAuthenticated(true);
-        // Force state update from server
-        fetchAppDataForEmail(cleanMail);
+        fetchAppDataForEmail(clean);
       }
-      // Remove query parameters from URL for clean browser state
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      fetchAppData();
-    } else {
-      setInitialLoading(false);
-    }
+    if (isAuthenticated) fetchAppDataForEmail(userEmail);
+    else setInitialLoading(false);
   }, [isAuthenticated, userEmail]);
 
-  // Update subscription status in server db
   const handleUpdateSubscription = async (tier: "free" | "pro" | "enterprise") => {
     try {
       const res = await fetch("/api/subscription/toggle", {
@@ -149,12 +160,9 @@ export default function App() {
         const data = await res.json();
         setSubscription(data.subscription);
       }
-    } catch (e) {
-      console.error("Failed to update subscription status:", e);
-    }
+    } catch { /* silent */ }
   };
 
-  // Trigger web scan audit
   const handleTriggerScan = async (url: string, standard: string, email: string) => {
     setIsScanning(true);
     setError(null);
@@ -164,24 +172,18 @@ export default function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url, standard, email: userEmail }),
       });
-
-      if (!res.ok) {
-        throw new Error("Audit engine returned a bad response");
-      }
-
+      if (!res.ok) throw new Error("Audit engine returned a bad response");
       const result = await res.json();
       setScans((prev) => [result, ...prev]);
       setActiveScan(result);
-    } catch (e) {
-      console.error("Scan failed:", e);
-      setError("Compliance scanning failed. Verify server log connection credentials.");
-      errorToast("Compliance Scan Failed", "The target audit server is offline or unreachable. Please try again.");
+    } catch {
+      setError("Compliance scanning failed. Please try again.");
+      errorToast("Scan Failed", "The audit engine returned an error.");
     } finally {
       setIsScanning(false);
     }
   };
 
-  // Delete scan history item
   const handleDeleteScan = async (id: string) => {
     try {
       const res = await fetch("/api/history/delete", {
@@ -190,413 +192,509 @@ export default function App() {
         body: JSON.stringify({ email: userEmail, id }),
       });
       if (res.ok) {
-        const deletedScan = scans.find(s => s.id === id);
-        setScans((prev) => prev.filter((s) => s.id !== id));
-        if (activeScan?.id === id) {
-          setActiveScan(null);
-        }
-        successToast("Scan Deleted", `The compliance audit report for ${deletedScan?.url || "domain"} was removed.`);
-      } else {
-        errorToast("Delete Failed", "Failed to remove the requested scan from history.");
+        const deleted = scans.find(s => s.id === id);
+        setScans(prev => prev.filter(s => s.id !== id));
+        if (activeScan?.id === id) setActiveScan(null);
+        successToast("Deleted", `Removed report for ${deleted?.url || "domain"}.`);
       }
-    } catch (e) {
-      console.error("Failed to delete log archive:", e);
-      errorToast("Delete Error", "An error occurred while deleting the scan report.");
-    }
+    } catch { errorToast("Error", "Could not delete scan."); }
   };
 
+  // ── Loading ─────────────────────────────────────────────────────────────
   if (initialLoading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-slate-450">
-        <Loader2 className="h-6 w-6 text-indigo-500 animate-spin mb-4" />
-        <span className="text-xs font-semibold tracking-wide uppercase">Initializing WebSentinel Dashboard...</span>
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3">
+        <div className="flex items-center gap-2 mb-2">
+          <ShieldCheck className="h-7 w-7 text-blue-600" />
+          <span className="text-xl font-semibold text-slate-900">WebSentinel</span>
+        </div>
+        <Loader2 className="h-5 w-5 text-blue-600 animate-spin" />
+        <span className="text-sm text-slate-500">Initialising your workspace…</span>
       </div>
     );
   }
 
-  // Intercept for Portal Login
-  if (!isAuthenticated) {
-    return <AuthPortal onLoginSuccess={handleLogin} />;
-  }
+  if (!isAuthenticated) return <AuthPortal onLoginSuccess={handleLogin} />;
 
-  // Dynamic realistic calculations based on the user's actual workspace scan history
-  const totalScans = scans.length;
-  const uniqueDomainsScanned = Array.from(
-    new Set(
-      scans.map((s) => {
-        try {
-          return new URL(s.url).hostname;
-        } catch {
-          return s.url;
-        }
-      })
-    )
-  ).length;
+  // ── Derived metrics ──────────────────────────────────────────────────────
+  const uniqueDomains = Array.from(new Set(scans.map(s => {
+    try { return new URL(s.url).hostname; } catch { return s.url; }
+  }))).length;
 
-  const averageHealthScore =
-    scans.length > 0
-      ? Math.round(scans.reduce((sum, s) => sum + s.score, 0) / scans.length)
-      : 0;
+  const avgScore = scans.length > 0
+    ? Math.round(scans.reduce((sum, s) => sum + s.score, 0) / scans.length)
+    : 0;
 
-  const activeVulnerabilities = scans.reduce(
-    (sum, s) =>
-      sum +
-      (s.issues?.filter((i) => i.status === "failed" && i.severity === "high")
-        .length || 0),
-    0
+  const criticalIssues = scans.reduce(
+    (sum, s) => sum + (s.issues?.filter(i => i.status === "failed" && i.severity === "high").length || 0), 0
   );
 
+  const latestRisk = activeScan?.businessRiskRating || (scans.length === 0 ? "—" : "Moderate");
+
+  const isPro = subscription.tier === "pro" || subscription.tier === "enterprise";
+  const isEnterprise = subscription.tier === "enterprise";
+
+  // initials for avatar
+  const initials = (companyName || "WS").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+
+  // ── Sidebar NavLink helper ───────────────────────────────────────────────
+  const NavLink = ({ tab, label, Icon }: { tab: Tab; label: string; Icon: React.ElementType }) => (
+    <button
+      onClick={() => setActiveTab(tab)}
+      className={`flex items-center w-full px-3 py-2 text-sm font-medium rounded-md transition-colors text-left ${
+        activeTab === tab
+          ? "bg-blue-50 text-blue-700"
+          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+      }`}
+    >
+      <Icon className={`w-4 h-4 mr-3 shrink-0 ${activeTab === tab ? "text-blue-600" : "text-slate-400"}`} />
+      {label}
+    </button>
+  );
+
+  // ── Score color helper ───────────────────────────────────────────────────
+  const scoreColor = (s: number) =>
+    s >= 85 ? "bg-emerald-500" : s >= 65 ? "bg-amber-400" : "bg-rose-500";
+
+  const gradeColors: Record<string, string> = {
+    A: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    B: "bg-blue-50 text-blue-700 border-blue-200",
+    C: "bg-amber-50 text-amber-700 border-amber-200",
+    D: "bg-orange-50 text-orange-700 border-orange-200",
+    F: "bg-rose-50 text-rose-700 border-rose-200",
+  };
+
+  const statusColors: Record<string, string> = {
+    passed:  "bg-emerald-50 text-emerald-700 border-emerald-200",
+    warning: "bg-amber-50 text-amber-700 border-amber-200",
+    failed:  "bg-rose-50 text-rose-700 border-rose-200",
+  };
+
+  // ── Main render ──────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col justify-between font-sans">
-      <div>
+    <div className="flex h-screen w-full bg-slate-50 font-sans overflow-hidden">
 
-
-        {/* Header Block */}
-        <Header
-          integrations={integrations}
-          userEmail={userEmail}
-          setUserEmail={setUserEmail}
-          subscriptionTier={subscription.tier}
-          onUpgradeClick={() => setIsBillingOpen(true)}
-          onLogout={handleLogout}
-          companyName={companyName}
-        />
-
-        {/* Global Error Banner */}
-        {error && (
-          <div className="max-w-7xl mx-auto mt-4 px-6 no-print">
-            <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs px-4 py-3 rounded-lg flex items-start gap-2.5 shadow-sm">
-              <ShieldAlert className="h-4.5 w-4.5 shrink-0 mt-0.5 text-rose-600" />
-              <div>
-                <span className="font-bold">Audit Exception Detected:</span> {error}
-              </div>
-            </div>
-          </div>
-        )}
-
-
-
-        {/* Corporate Metrics Overview Dashboard */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-0 md:py-8 md:pb-0 no-print">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* KPI 1: Active checks */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between h-28 shadow-[0_8px_30px_rgba(15,23,42,0.02)]">
-              <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">Monitored Domains</span>
-              <div className="flex items-end justify-between">
-                <span className="text-3xl font-black tracking-tight text-slate-900">
-                  {uniqueDomainsScanned}
-                </span>
-                <span className="text-[9px] font-mono font-extrabold text-emerald-700 bg-emerald-500/10 border border-emerald-500/10 px-2.5 py-0.5 rounded-md">
-                  Active
-                </span>
-              </div>
-            </div>
-
-            {/* KPI 2: Average compliance */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between h-28 shadow-[0_8px_30px_rgba(15,23,42,0.02)]">
-              <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">Avg. Compliance Health</span>
-              <div className="flex items-end justify-between">
-                <span className="text-3xl font-black tracking-tight text-indigo-650">
-                  {scans.length > 0 ? `${averageHealthScore}%` : "No audits yet"}
-                </span>
-                <div className="w-16 h-1.5 bg-indigo-100 rounded-full overflow-hidden mb-2 shadow-inner">
-                  <div 
-                    className="h-full bg-indigo-600 rounded-full transition-all duration-500" 
-                    style={{ width: `${scans.length > 0 ? averageHealthScore : 0}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* KPI 3: Critical Gaps */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between h-28 shadow-[0_8px_30px_rgba(15,23,42,0.02)]">
-              <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">Critical Threat Gaps</span>
-              <div className="flex items-end justify-between">
-                <span className={`text-3xl font-black tracking-tight ${activeVulnerabilities > 0 ? "text-rose-600" : "text-emerald-600"}`}>
-                  {activeVulnerabilities}
-                </span>
-                <span className="text-[9px] font-mono text-slate-400 font-bold uppercase tracking-wider">
-                  {activeVulnerabilities > 0 ? "Action Required" : "Shield Secure"}
-                </span>
-              </div>
-            </div>
-
-            {/* KPI 4: Active Plan */}
-            <div className="bg-gradient-to-tr from-indigo-50 to-white border border-indigo-200/80 rounded-2xl p-5 flex flex-col justify-between h-28 shadow-[0_8px_30px_rgba(15,23,42,0.02)] relative overflow-hidden">
-              <span className="text-[10px] font-mono font-bold text-indigo-700 uppercase tracking-widest">Your Pricing Plan</span>
-              <div className="flex items-end justify-between relative z-10">
-                <div>
-                  <span className="text-2xl font-black text-indigo-900 uppercase">
-                    {subscription.tier === "enterprise" ? "Enterprise" : subscription.tier === "pro" ? "Pro" : "Free"}
-                  </span>
-                  <div className="text-[9px] text-indigo-600/80 font-mono mt-0.5 font-bold uppercase tracking-wider">
-                    {subscription.tier === "enterprise" ? "Full suite + API access" : subscription.tier === "pro" ? "All standards + PDF exports" : "GDPR only · upgrade to unlock"}
-                  </div>
-                </div>
-                <button
-                  onClick={() => setIsBillingOpen(true)}
-                  className="bg-slate-900 hover:bg-slate-800 text-white text-[9px] font-bold font-mono uppercase tracking-widest px-3 py-2 rounded-xl border border-slate-950 transition-all cursor-pointer shrink-0"
-                >
-                  Manage
-                </button>
-              </div>
-            </div>
-          </div>
-        </main>
-
-        {/* Navigation Tabs - Enterprise Integrated Modules */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-6 no-print">
-          <div className="bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80 flex flex-wrap gap-1 shadow-inner">
-            <button
-              onClick={() => setActiveTab("scanner")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "scanner"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <Search className="h-4 w-4 text-indigo-500" />
-              <span>On-Demand Scanner</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("scheduler")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "scheduler"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <Clock className="h-4 w-4 text-indigo-500" />
-              <span>Continuous Monitoring</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("analytics")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "analytics"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <BarChart3 className="h-4 w-4 text-indigo-500" />
-              <span>Executive Analytics</span>
-            </button>
-            
-            <button
-              onClick={() => setActiveTab("benchmarks")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "benchmarks"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <Target className="h-4 w-4 text-indigo-500" />
-              <span>Benchmarks</span>
-            </button>
-            
-            <button
-              onClick={() => setActiveTab("consent")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "consent"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <Globe className="h-4 w-4 text-indigo-500" />
-              <span>Consent Manager</span>
-            </button>
-            
-            <button
-              onClick={() => setActiveTab("policies")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "policies"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <FileText className="h-4 w-4 text-indigo-500" />
-              <span>Policies</span>
-            </button>
-            
-            <button
-              onClick={() => setActiveTab("vendors")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "vendors"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <Server className="h-4 w-4 text-indigo-500" />
-              <span>Vendor Risk</span>
-            </button>
-            
-            <button
-              onClick={() => setActiveTab("data-map")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "data-map"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <Map className="h-4 w-4 text-indigo-500" />
-              <span>Data Map</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("incidents")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "incidents"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <ShieldAlert className="h-4 w-4 text-indigo-500" />
-              <span>Incidents</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("dsar")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "dsar"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <Users className="h-4 w-4 text-indigo-500" />
-              <span>DSAR Portal</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("integrations")}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === "integrations"
-                  ? "bg-white text-indigo-750 shadow-sm border border-slate-200/40"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
-              }`}
-            >
-              <Database className="h-4 w-4 text-indigo-500" />
-              <span>Integrations</span>
-            </button>
-          </div>
+      {/* ── SIDEBAR ─────────────────────────────────────────────────────── */}
+      <aside className="w-64 bg-white border-r border-slate-200 flex flex-col shrink-0">
+        {/* Logo */}
+        <div className="h-16 flex items-center px-6 border-b border-slate-100 shrink-0">
+          <ShieldCheck className="w-6 h-6 text-blue-600 mr-2.5 shrink-0" />
+          <span className="font-semibold text-[17px] tracking-tight text-slate-900">WebSentinel</span>
         </div>
 
-        {/* Primary Dashboard Container */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 md:py-8">
-          {activeTab === "scanner" && (
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 md:gap-8 items-start animate-fade-in">
-              {/* Sidebar Columns (Archives/Logs) */}
-              <div className="lg:col-span-1 no-print">
-                <HistoryList
-                  scans={scans}
-                  activeScanId={activeScan?.id || null}
-                  onSelectScan={(scan) => setActiveScan(scan)}
-                  onDeleteScan={handleDeleteScan}
+        {/* Nav links */}
+        <nav className="flex-1 overflow-y-auto p-4 space-y-0.5">
+          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2 px-2">Navigation</p>
+          {NAV_PRIMARY.map(n => <NavLink key={n.tab} {...n} />)}
+
+          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mt-5 mb-2 px-2">Compliance Suite</p>
+          {NAV_SECONDARY.map(n => <NavLink key={n.tab} {...n} />)}
+        </nav>
+
+        {/* Bottom: plan card + user */}
+        <div className="p-4 border-t border-slate-100 space-y-3 shrink-0">
+          {/* Plan card */}
+          {!isEnterprise ? (
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <h4 className="text-sm font-medium text-slate-900 flex items-center gap-1.5">
+                <Zap className="w-4 h-4 text-amber-500" />
+                {isPro ? "Pro Plan" : "Free Plan"}
+              </h4>
+              <p className="text-xs text-slate-500 mt-1">
+                {uniqueDomains} / {isPro ? "50" : "5"} domains scanned
+              </p>
+              <div className="w-full bg-slate-200 rounded-full h-1.5 mt-2">
+                <div
+                  className="bg-blue-600 h-1.5 rounded-full transition-all"
+                  style={{ width: `${Math.min((uniqueDomains / (isPro ? 50 : 5)) * 100, 100)}%` }}
                 />
               </div>
-
-              {/* Core Workstations */}
-              <div className="lg:col-span-3 space-y-6 md:space-y-8">
-                {/* Scanner Console Panel */}
-                <div className="no-print">
-                  <ScanConsole
-                    onTriggerScan={handleTriggerScan}
-                    isScanning={isScanning}
-                    subscription={subscription}
-                    onUpgradeClick={() => setIsBillingOpen(true)}
-                    userEmail={userEmail}
-                    setUserEmail={setUserEmail}
-                  />
-                </div>
-
-                {/* Scan Results Viewport */}
-                <div>
-                  {activeScan ? (
-                    <ReportViewer
-                      report={activeScan}
-                      subscription={subscription}
-                      onUpgradeClick={() => setIsBillingOpen(true)}
-                    />
-                  ) : (
-                    <div className="border border-dashed border-slate-200 rounded-lg p-8 md:p-12 text-center bg-white shadow-sm">
-                      <Shield className="h-10 w-10 text-slate-300 mx-auto mb-4" />
-                      <h3 className="text-sm font-bold text-slate-800">No Target Scan Loaded</h3>
-                      <p className="text-xs text-slate-500 max-w-sm mx-auto mt-2 leading-relaxed">
-                        Please enter a target domain above and initialize a scan to review regulatory compliance scores and remediation guidebooks.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
+              <button
+                onClick={() => setIsBillingOpen(true)}
+                className="text-xs text-blue-600 font-medium mt-2 w-full text-left hover:text-blue-700"
+              >
+                {isPro ? "Manage plan →" : "Upgrade →"}
+              </button>
+            </div>
+          ) : (
+            <div className="bg-violet-50 p-3 rounded-lg border border-violet-200">
+              <h4 className="text-sm font-medium text-violet-900 flex items-center gap-1.5">
+                <Crown className="w-4 h-4 text-violet-600" />
+                Enterprise Plan
+              </h4>
+              <p className="text-xs text-violet-700 mt-1">Unlimited domains · API access</p>
             </div>
           )}
 
-          {activeTab === "scheduler" && (
-            <div className="animate-fade-in">
-              <MonitoringScheduler
-                subscription={subscription}
-                onUpgradePrompt={() => setIsBillingOpen(true)}
+          {/* User profile */}
+          <div className="relative">
+            <button
+              onClick={() => setProfileOpen(!profileOpen)}
+              className="flex items-center w-full px-2 py-2 text-sm font-medium text-slate-700 rounded-md hover:bg-slate-50 transition-colors"
+            >
+              <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs mr-3 shrink-0">
+                {initials}
+              </div>
+              <div className="flex-1 text-left min-w-0">
+                <div className="text-sm font-medium text-slate-900 truncate">{companyName}</div>
+                <div className="text-xs text-slate-500 truncate">{userEmail}</div>
+              </div>
+              <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+            {profileOpen && (
+              <div className="absolute bottom-full left-0 right-0 mb-1 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50">
+                <button
+                  onClick={() => { setIsBillingOpen(true); setProfileOpen(false); }}
+                  className="flex items-center w-full px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                >
+                  <Sparkles className="w-4 h-4 mr-2 text-slate-400" /> Manage Subscription
+                </button>
+                <div className="border-t border-slate-100 my-1" />
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center w-full px-3 py-2 text-sm text-rose-600 hover:bg-rose-50"
+                >
+                  <LogOut className="w-4 h-4 mr-2" /> Sign out
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {/* ── MAIN CONTENT ────────────────────────────────────────────────── */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+        {/* Top header */}
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0">
+          <h1 className="text-lg font-semibold text-slate-900">{PAGE_TITLES[activeTab]}</h1>
+          <div className="flex items-center gap-3">
+            <div className="relative hidden md:block">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search domains…"
+                className="pl-9 pr-4 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-56 transition-shadow"
               />
             </div>
-          )}
+            <button className="relative p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-50 transition-colors">
+              <Bell className="w-5 h-5" />
+              {criticalIssues > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-white" />
+              )}
+            </button>
+            <div className="h-5 w-px bg-slate-200" />
+            <button className="hidden sm:flex items-center px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors shadow-sm">
+              <Building className="w-4 h-4 mr-2 text-slate-400" />
+              {companyName}
+            </button>
+          </div>
+        </header>
 
-          {activeTab === "analytics" && (
-            <div className="animate-fade-in">
-              <ComplianceAnalytics scans={scans} />
-            </div>
-          )}
+        {/* Scrollable page content */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="p-6 max-w-[1400px] mx-auto space-y-6">
 
-          {activeTab === "benchmarks" && (
-            <div className="animate-fade-in">
-              <BenchmarkComparison />
-            </div>
-          )}
+            {/* Global error banner */}
+            {error && (
+              <div className="bg-rose-50 border border-rose-200 text-rose-800 text-sm px-4 py-3 rounded-lg flex items-start gap-2.5">
+                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                <span><strong>Audit exception:</strong> {error}</span>
+              </div>
+            )}
 
-          {activeTab === "consent" && (
-            <div className="animate-fade-in">
-              <ConsentManager />
-            </div>
-          )}
+            {/* ── SCANNER TAB ─────────────────────────────────────────── */}
+            {activeTab === "scanner" && (
+              <>
+                {/* KPI Strip */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Compliance Score */}
+                  <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-4">
+                      <h3 className="text-sm font-medium text-slate-500">Compliance Score</h3>
+                      <div className="p-2 bg-blue-50 rounded-lg"><BarChart3 className="w-4 h-4 text-blue-600" /></div>
+                    </div>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-3xl font-bold text-slate-900">{scans.length > 0 ? avgScore : "—"}</span>
+                      {scans.length > 0 && <span className="text-sm text-slate-500">/100</span>}
+                    </div>
+                    <p className="mt-2 text-xs text-slate-500">
+                      {scans.length > 0 ? `Avg. across ${scans.length} scan${scans.length !== 1 ? "s" : ""}` : "Run your first scan"}
+                    </p>
+                  </div>
 
-          {activeTab === "policies" && (
-            <div className="animate-fade-in">
-              <PolicyGenerator />
-            </div>
-          )}
+                  {/* Active Standard */}
+                  <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-4">
+                      <h3 className="text-sm font-medium text-slate-500">Active Standard</h3>
+                      <div className="p-2 bg-indigo-50 rounded-lg"><ShieldCheck className="w-4 h-4 text-indigo-600" /></div>
+                    </div>
+                    <div className="text-2xl font-bold text-slate-900">
+                      {activeScan?.standard || "GDPR"}
+                    </div>
+                    <div className="mt-2">
+                      <span className="inline-block text-xs bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 rounded font-medium">
+                        {isPro ? "All standards" : "Free tier"}
+                      </span>
+                    </div>
+                  </div>
 
-          {activeTab === "vendors" && (
-            <div className="animate-fade-in">
-              <VendorRisk />
-            </div>
-          )}
+                  {/* Issues Found */}
+                  <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-4">
+                      <h3 className="text-sm font-medium text-slate-500">Issues Found</h3>
+                      <div className="p-2 bg-rose-50 rounded-lg"><AlertTriangle className="w-4 h-4 text-rose-600" /></div>
+                    </div>
+                    <div className="text-3xl font-bold text-slate-900">
+                      {activeScan?.issues?.length ?? (scans.length > 0 ? "—" : 0)}
+                    </div>
+                    <div className="mt-2 flex items-center gap-2 text-xs">
+                      {criticalIssues > 0 ? (
+                        <span className="text-rose-600 font-medium bg-rose-50 px-1.5 py-0.5 rounded">{criticalIssues} Critical</span>
+                      ) : (
+                        <span className="text-slate-500">No critical issues</span>
+                      )}
+                    </div>
+                  </div>
 
-          {activeTab === "data-map" && (
-            <div className="animate-fade-in">
-              <DataMapping />
-            </div>
-          )}
+                  {/* Risk Level */}
+                  <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-4">
+                      <h3 className="text-sm font-medium text-slate-500">Risk Level</h3>
+                      <div className="p-2 bg-amber-50 rounded-lg"><ShieldAlert className="w-4 h-4 text-amber-600" /></div>
+                    </div>
+                    <div className="text-2xl font-bold text-slate-900">
+                      {activeScan?.businessRiskRating?.replace(" Risk", "") || (scans.length > 0 ? latestRisk : "—")}
+                    </div>
+                    {scans.length > 0 && (
+                      <div className="mt-3 flex items-center gap-2">
+                        <div className="flex-1 bg-slate-100 rounded-full h-1.5">
+                          <div
+                            className="bg-amber-500 h-1.5 rounded-full"
+                            style={{ width: activeScan?.businessRiskRating?.includes("Critical") ? "90%" : activeScan?.businessRiskRating?.includes("Minimal") ? "20%" : "55%" }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
 
-          {activeTab === "incidents" && (
-            <div className="animate-fade-in">
-              <IncidentRegister />
-            </div>
-          )}
+                {/* Scan Console */}
+                <ScanConsole
+                  onTriggerScan={handleTriggerScan}
+                  isScanning={isScanning}
+                  subscription={subscription}
+                  onUpgradeClick={() => setIsBillingOpen(true)}
+                  userEmail={userEmail}
+                  setUserEmail={setUserEmail}
+                />
 
-          {activeTab === "dsar" && (
-            <div className="animate-fade-in">
-              <DSARPortal />
-            </div>
-          )}
+                {/* Results grid: scan table + issues */}
+                {(scans.length > 0 || activeScan) && (
+                  <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    {/* Recent scans table */}
+                    <div className="xl:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                      <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                        <h2 className="text-base font-semibold text-slate-900">Recent Scans</h2>
+                        <button
+                          onClick={() => setActiveTab("history")}
+                          className="text-sm text-blue-600 font-medium hover:text-blue-700 transition-colors"
+                        >
+                          View All
+                        </button>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-left">
+                          <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-semibold tracking-wider border-b border-slate-200">
+                            <tr>
+                              <th className="px-6 py-3">Domain</th>
+                              <th className="px-6 py-3">Score</th>
+                              <th className="px-6 py-3">Grade</th>
+                              <th className="px-6 py-3">Status</th>
+                              <th className="px-6 py-3">Date</th>
+                              <th className="px-6 py-3 text-right">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {scans.slice(0, 5).map((scan) => {
+                              const grade = scan.grade || "C";
+                              const gradeBase = grade.charAt(0);
+                              const statusKey = scan.issues?.some(i => i.status === "failed" && i.severity === "high") ? "failed" : scan.score >= 80 ? "passed" : "warning";
+                              const scoreW = `${Math.min(scan.score, 100)}%`;
+                              const scoreBar = scan.score >= 85 ? "bg-emerald-500" : scan.score >= 65 ? "bg-amber-400" : "bg-rose-500";
+                              return (
+                                <tr
+                                  key={scan.id}
+                                  onClick={() => setActiveScan(scan)}
+                                  className={`hover:bg-slate-50 transition-colors cursor-pointer group ${activeScan?.id === scan.id ? "bg-blue-50/50" : ""}`}
+                                >
+                                  <td className="px-6 py-3.5">
+                                    <div className="font-medium text-slate-900 group-hover:text-blue-600 transition-colors truncate max-w-[180px]">
+                                      {(() => { try { return new URL(scan.url).hostname; } catch { return scan.url; } })()}
+                                    </div>
+                                    <div className="text-xs text-slate-500 mt-0.5">{scan.standard}</div>
+                                  </td>
+                                  <td className="px-6 py-3.5">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-semibold text-slate-700 w-6 shrink-0">{scan.score}</span>
+                                      <div className="w-16 bg-slate-100 rounded-full h-1.5">
+                                        <div className={`${scoreBar} h-1.5 rounded-full`} style={{ width: scoreW }} />
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-3.5">
+                                    <span className={`inline-flex items-center justify-center w-7 h-7 rounded text-xs font-bold border ${gradeColors[gradeBase] || gradeColors.C}`}>
+                                      {grade}
+                                    </span>
+                                  </td>
+                                  <td className="px-6 py-3.5">
+                                    <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium border capitalize ${statusColors[statusKey]}`}>
+                                      {statusKey}
+                                    </span>
+                                  </td>
+                                  <td className="px-6 py-3.5 text-slate-500 text-xs whitespace-nowrap">
+                                    {new Date(scan.timestamp).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                                  </td>
+                                  <td className="px-6 py-3.5 text-right">
+                                    <button
+                                      onClick={(e) => { e.stopPropagation(); setActiveScan(scan); }}
+                                      className="text-blue-600 hover:text-blue-800 font-medium text-xs bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-200 px-3 py-1.5 rounded-md transition-colors shadow-sm"
+                                    >
+                                      Report
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
 
-          {activeTab === "integrations" && (
-            <div className="animate-fade-in">
-              <Integrations />
-            </div>
-          )}
-        </main>
+                    {/* Top issues panel */}
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col">
+                      <div className="flex justify-between items-center mb-5 shrink-0">
+                        <h2 className="text-base font-semibold text-slate-900">Top Priority Issues</h2>
+                        {activeScan?.issues?.filter(i => i.severity === "high").length ? (
+                          <span className="bg-rose-50 text-rose-700 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded border border-rose-100">
+                            {activeScan.issues.filter(i => i.severity === "high").length} Critical
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="space-y-3 flex-1 overflow-y-auto pr-0.5">
+                        {activeScan?.issues?.slice(0, 4).map((issue) => {
+                          const sevColor = issue.severity === "high"
+                            ? "bg-rose-50 text-rose-700 border-rose-100"
+                            : issue.severity === "medium"
+                            ? "bg-amber-50 text-amber-700 border-amber-100"
+                            : "bg-slate-50 text-slate-600 border-slate-200";
+                          return (
+                            <div key={issue.id} className="p-4 rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all cursor-pointer group">
+                              <div className="flex justify-between items-start mb-2">
+                                <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${sevColor}`}>
+                                  {issue.severity === "high" ? "High" : issue.severity === "medium" ? "Medium" : "Low"} Severity
+                                </span>
+                                <span className="text-xs text-slate-500 capitalize">{issue.category}</span>
+                              </div>
+                              <h4 className="text-sm font-semibold text-slate-900 mb-1 group-hover:text-blue-600 transition-colors leading-snug">
+                                {issue.title}
+                              </h4>
+                              <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">{issue.description}</p>
+                            </div>
+                          );
+                        }) || (
+                          <div className="text-center py-8 text-slate-400">
+                            <ShieldCheck className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                            <p className="text-sm">Run a scan to see issues</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Full report viewer */}
+                {activeScan && (
+                  <ReportViewer
+                    report={activeScan}
+                    subscription={subscription}
+                    onUpgradeClick={() => setIsBillingOpen(true)}
+                  />
+                )}
+
+                {/* Empty state */}
+                {scans.length === 0 && !isScanning && (
+                  <div className="bg-white rounded-xl border border-dashed border-slate-200 p-12 text-center">
+                    <Shield className="h-10 w-10 text-slate-300 mx-auto mb-4" />
+                    <h3 className="text-sm font-semibold text-slate-700">No audits yet</h3>
+                    <p className="text-xs text-slate-500 mt-2 max-w-sm mx-auto leading-relaxed">
+                      Enter a domain above and click "Run Compliance Audit" to get your first AI-powered regulatory report.
+                    </p>
+                  </div>
+                )}
+
+                {/* Upgrade banner */}
+                {!isEnterprise && (
+                  <div className="bg-gradient-to-r from-slate-900 to-blue-900 rounded-xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between text-white relative overflow-hidden">
+                    <div className="absolute right-0 top-0 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl pointer-events-none translate-x-1/2 -translate-y-1/2" />
+                    <div className="relative z-10 flex items-center mb-4 md:mb-0">
+                      <div className="w-11 h-11 bg-white/10 rounded-xl flex items-center justify-center mr-4 border border-white/10 shrink-0">
+                        <ShieldCheck className="w-5 h-5 text-blue-300" />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-semibold text-white mb-0.5">Need continuous compliance monitoring?</h3>
+                        <p className="text-sm text-slate-300 leading-relaxed">
+                          Automate daily scans, unlock all standards, and get API access with an Enterprise plan.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="relative z-10 flex gap-3 shrink-0">
+                      <button
+                        onClick={() => setIsBillingOpen(true)}
+                        className="px-5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-medium rounded-lg transition-colors backdrop-blur-sm"
+                      >
+                        View Plans
+                      </button>
+                      <button
+                        onClick={() => setIsBillingOpen(true)}
+                        className="px-5 py-2.5 bg-white text-slate-900 hover:bg-blue-50 text-sm font-semibold rounded-lg shadow-sm transition-colors"
+                      >
+                        Upgrade to Enterprise
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* ── HISTORY TAB ────────────────────────────────────────── */}
+            {activeTab === "history" && (
+              <HistoryList
+                scans={scans}
+                activeScanId={activeScan?.id || null}
+                onSelectScan={(scan) => { setActiveScan(scan); setActiveTab("scanner"); }}
+                onDeleteScan={handleDeleteScan}
+              />
+            )}
+
+            {/* ── OTHER TABS ─────────────────────────────────────────── */}
+            {activeTab === "scheduler" && (
+              <MonitoringScheduler subscription={subscription} onUpgradePrompt={() => setIsBillingOpen(true)} />
+            )}
+            {activeTab === "analytics" && <ComplianceAnalytics scans={scans} />}
+            {activeTab === "benchmarks" && <BenchmarkComparison />}
+            {activeTab === "consent" && <ConsentManager />}
+            {activeTab === "policies" && <PolicyGenerator />}
+            {activeTab === "vendors" && <VendorRisk />}
+            {activeTab === "data-map" && <DataMapping />}
+            {activeTab === "incidents" && <IncidentRegister />}
+            {activeTab === "dsar" && <DSARPortal />}
+            {activeTab === "integrations" && <Integrations />}
+          </div>
+        </div>
       </div>
 
-      {/* Lemon Squeezy Simulated Payment Drawer */}
+      {/* Billing drawer */}
       {isBillingOpen && (
         <BillingManager
           subscription={subscription}
@@ -606,9 +704,6 @@ export default function App() {
           userEmail={userEmail}
         />
       )}
-
-      {/* Hardcoded Legal Disclaimer Footer */}
-      <Footer />
     </div>
   );
 }
