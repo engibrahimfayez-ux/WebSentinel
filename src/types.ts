@@ -8,6 +8,8 @@ export interface ComplianceIssue {
   status: 'passed' | 'warning' | 'failed';
   businessImpact?: string;
   executiveSummary?: string;
+  estimatedFine?: string;
+  articleReference?: string;
 }
 
 export interface ScanResult {
@@ -20,6 +22,8 @@ export interface ScanResult {
   issues: ComplianceIssue[];
   executiveSummary?: string;
   businessRiskRating?: 'Minimal Risk' | 'Moderate Risk' | 'Critical Risk';
+  estimatedMaxFine?: string;
+  remediationPriority?: 'Low' | 'Medium' | 'High' | 'Urgent';
   meta: {
     sslValid: boolean;
     cookieBannerDetected: boolean;
@@ -32,7 +36,7 @@ export interface ScanResult {
 }
 
 export interface SubscriptionStatus {
-  tier: 'free' | 'pro';
+  tier: 'free' | 'pro' | 'enterprise';
   active: boolean;
   customerId: string | null;
   subscriptionId: string | null;
