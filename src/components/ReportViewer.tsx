@@ -51,11 +51,133 @@ export default function ReportViewer({
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const handleDownloadPDF = () => {
+  const [pdfLoading, setPdfLoading] = useState(false);
+
+  const handleDownloadPDF = async () => {
     if (subscription.tier !== "pro") {
       onUpgradeClick();
-    } else {
-      window.print();
+      return;
+    }
+    setPdfLoading(true);
+    try {
+      const { jsPDF } = await import("jspdf");
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 18;
+      const cw = pageW - margin * 2;
+      let y = 0;
+
+      const checkPage = (need: number) => {
+        if (y + need > pageH - 14) { doc.addPage(); y = margin; }
+      };
+
+      // ── Dark header band ─────────────────────────────────────────────
+      doc.setFillColor(13, 21, 37);
+      doc.rect(0, 0, pageW, 36, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(16); doc.setFont("helvetica", "bold");
+      doc.text("WebSentinel", margin, 16);
+      doc.setFontSize(7); doc.setFont("helvetica", "normal");
+      doc.setTextColor(148, 163, 184);
+      doc.text("COMPLIANCE INTELLIGENCE PLATFORM", margin, 23);
+      doc.setTextColor(200, 210, 230);
+      doc.setFontSize(8);
+      doc.text(`Audit Report — ${report.url}`, pageW - margin, 14, { align: "right" });
+      doc.text(new Date(report.timestamp).toLocaleString(), pageW - margin, 22, { align: "right" });
+      y = 44;
+
+      // ── Score card ───────────────────────────────────────────────────
+      const sc = report.score;
+      const scoreRgb: [number,number,number] = sc >= 80 ? [16,185,129] : sc >= 60 ? [245,158,11] : [239,68,68];
+      doc.setFillColor(248, 250, 252); doc.setDrawColor(226, 232, 240);
+      doc.roundedRect(margin, y, cw, 30, 2, 2, "FD");
+      doc.setFontSize(28); doc.setFont("helvetica", "bold");
+      doc.setTextColor(...scoreRgb);
+      doc.text(`${sc}`, margin + 10, y + 20);
+      doc.setFontSize(10); doc.setTextColor(148,163,184);
+      doc.text("/100", margin + 26, y + 20);
+      doc.setTextColor(15, 23, 42); doc.setFontSize(9); doc.setFont("helvetica", "bold");
+      doc.text(`Standard: ${report.standard}`, margin + 55, y + 10);
+      doc.text(`Grade: ${report.grade}`, margin + 55, y + 18);
+      doc.text(`Risk: ${report.businessRiskRating || "Moderate Risk"}`, margin + 55, y + 26);
+      const issueTotal = report.issues?.length || 0;
+      const critCount  = report.issues?.filter(i => i.severity === "high").length || 0;
+      doc.text(`Issues: ${issueTotal}`, margin + 120, y + 10);
+      doc.text(`Critical: ${critCount}`, margin + 120, y + 18);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(100,116,139);
+      doc.text(`Scanned: ${new Date(report.timestamp).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}`, margin + 120, y + 26);
+      y += 38;
+
+      // ── Section title ────────────────────────────────────────────────
+      doc.setFontSize(11); doc.setFont("helvetica","bold"); doc.setTextColor(15,23,42);
+      doc.text("Compliance Issues & Remediation Plan", margin, y);
+      y += 3;
+      doc.setLineWidth(0.4); doc.setDrawColor(226,232,240);
+      doc.line(margin, y, pageW - margin, y);
+      y += 6;
+
+      // ── Issue rows ───────────────────────────────────────────────────
+      (report.issues || []).forEach((issue, idx) => {
+        const titleLines = doc.splitTextToSize(issue.title, cw - 24);
+        const descLines  = doc.splitTextToSize(issue.description || "", cw - 10);
+        const remText    = (issue.remediation || "").substring(0, 260);
+        const remLines   = doc.splitTextToSize(remText, cw - 10);
+        const blockH     = 7 + titleLines.length * 4.5 + descLines.length * 3.8 + remLines.length * 3.8 + 12;
+        checkPage(blockH);
+
+        // Severity pill
+        const sevRgb: [number,number,number] = issue.severity === "high" ? [239,68,68] : issue.severity === "medium" ? [245,158,11] : [100,116,139];
+        doc.setFillColor(...sevRgb);
+        doc.roundedRect(margin, y, 16, 4.5, 1, 1, "F");
+        doc.setTextColor(255,255,255); doc.setFontSize(6); doc.setFont("helvetica","bold");
+        doc.text(issue.severity.toUpperCase(), margin + 8, y + 3.2, { align:"center" });
+
+        // Category
+        doc.setTextColor(99,102,241); doc.setFontSize(6.5);
+        doc.text((issue.category || "").toUpperCase(), pageW - margin, y + 3.2, { align:"right" });
+
+        y += 7;
+        doc.setTextColor(15,23,42); doc.setFontSize(8.5); doc.setFont("helvetica","bold");
+        doc.text(titleLines, margin, y);
+        y += titleLines.length * 4.5 + 1;
+
+        doc.setTextColor(71,85,105); doc.setFontSize(7.5); doc.setFont("helvetica","normal");
+        doc.text(descLines, margin, y);
+        y += descLines.length * 3.8 + 2;
+
+        doc.setTextColor(16,185,129); doc.setFontSize(6.5); doc.setFont("helvetica","bold");
+        doc.text("REMEDIATION:", margin, y);
+        y += 4;
+        doc.setTextColor(71,85,105); doc.setFontSize(7); doc.setFont("helvetica","normal");
+        doc.text(remLines, margin, y);
+        y += remLines.length * 3.8 + 5;
+
+        if (idx < (report.issues?.length || 0) - 1) {
+          doc.setLineWidth(0.2); doc.setDrawColor(241,245,249);
+          doc.line(margin, y - 2, pageW - margin, y - 2);
+        }
+      });
+
+      // ── Footer on every page ─────────────────────────────────────────
+      const totalPages = (doc as any).getNumberOfPages?.() ?? 1;
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        doc.setFillColor(248,250,252);
+        doc.rect(0, pageH - 11, pageW, 11, "F");
+        doc.setLineWidth(0.3); doc.setDrawColor(226,232,240);
+        doc.line(0, pageH - 11, pageW, pageH - 11);
+        doc.setTextColor(148,163,184); doc.setFontSize(6.5); doc.setFont("helvetica","normal");
+        doc.text("WebSentinel — Automated Compliance Intelligence. Not legal counsel.", margin, pageH - 5);
+        doc.text(`Page ${p} of ${totalPages}`, pageW - margin, pageH - 5, { align:"right" });
+      }
+
+      const hostname = (() => { try { return new URL(report.url).hostname; } catch { return report.url; } })();
+      doc.save(`websentinel-${hostname}-${report.standard}.pdf`);
+    } catch (err) {
+      console.error("PDF generation error:", err);
+    } finally {
+      setPdfLoading(false);
     }
   };
 
@@ -185,13 +307,22 @@ export default function ReportViewer({
 
           <button
             onClick={handleDownloadPDF}
+            disabled={pdfLoading}
             id="download-pdf-btn"
-            className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-100 hover:text-white text-xs font-mono uppercase tracking-widest font-bold px-4.5 py-3 rounded-xl border border-slate-950 transition-all duration-200 shrink-0 cursor-pointer shadow-sm"
+            className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 disabled:cursor-wait text-slate-100 hover:text-white text-xs font-mono uppercase tracking-widest font-bold px-4 py-2.5 rounded-xl border border-slate-700 transition-all duration-200 shrink-0 cursor-pointer shadow-sm"
           >
             {subscription.tier !== "pro" ? (
               <>
                 <Lock className="h-3.5 w-3.5 text-amber-500" />
                 <span>PDF Audit Export (Pro)</span>
+              </>
+            ) : pdfLoading ? (
+              <>
+                <svg className="h-3.5 w-3.5 animate-spin text-slate-300" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                <span>Generating PDF…</span>
               </>
             ) : (
               <>
