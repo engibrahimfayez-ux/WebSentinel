@@ -11,6 +11,7 @@ import ReportViewer from "./components/ReportViewer";
 import HistoryList from "./components/HistoryList";
 import BillingManager from "./components/BillingManager";
 import AuthPortal from "./components/AuthPortal";
+import LandingPage from "./components/LandingPage";
 import MonitoringScheduler from "./components/MonitoringScheduler";
 import ComplianceAnalytics from "./components/ComplianceAnalytics";
 import ConsentManager from "./components/ConsentManager";
@@ -68,6 +69,10 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
     () => localStorage.getItem("websentinel_auth") === "true"
   );
+  // show landing page only when NOT already authenticated
+  const [showLanding, setShowLanding] = useState<boolean>(
+    () => localStorage.getItem("websentinel_auth") !== "true"
+  );
   const [companyName, setCompanyName] = useState<string>(
     () => localStorage.getItem("websentinel_company") || "Acme Corp"
   );
@@ -123,6 +128,7 @@ export default function App() {
 
   const handleLogout = () => {
     setIsAuthenticated(false);
+    setShowLanding(true);
     localStorage.removeItem("websentinel_auth");
     localStorage.removeItem("websentinel_company");
     localStorage.removeItem("websentinel_email");
@@ -211,6 +217,16 @@ export default function App() {
         <Loader2 className="h-5 w-5 text-blue-600 animate-spin" />
         <span className="text-sm text-slate-500">Initialising your workspace…</span>
       </div>
+    );
+  }
+
+  // Show landing marketing page first, then auth portal
+  if (!isAuthenticated && showLanding) {
+    return (
+      <LandingPage
+        onGetStarted={() => setShowLanding(false)}
+        onSignIn={() => setShowLanding(false)}
+      />
     );
   }
 
