@@ -93,6 +93,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [notifOpen, setNotifOpen] = useState(false);
 
   const fetchAppDataForEmail = async (targetEmail: string) => {
     try {
@@ -390,15 +392,74 @@ export default function App() {
               <input
                 type="text"
                 placeholder="Search domains…"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
                 className="pl-9 pr-4 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-56 transition-shadow"
               />
             </div>
-            <button className="relative p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-50 transition-colors">
-              <Bell className="w-5 h-5" />
-              {criticalIssues > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-white" />
+            <div className="relative">
+              <button
+                onClick={() => setNotifOpen(o => !o)}
+                className="relative p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-50 transition-colors"
+              >
+                <Bell className="w-5 h-5" />
+                {criticalIssues > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-white animate-pulse" />
+                )}
+              </button>
+              {notifOpen && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setNotifOpen(false)} />
+                  <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-20 overflow-hidden">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+                      <span className="text-sm font-semibold text-slate-900">Notifications</span>
+                      {criticalIssues > 0 && (
+                        <span className="text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-100 px-2 py-0.5 rounded-full">
+                          {criticalIssues} critical
+                        </span>
+                      )}
+                    </div>
+                    <div className="max-h-72 overflow-y-auto">
+                      {scans.length === 0 ? (
+                        <div className="py-8 text-center">
+                          <Bell className="w-6 h-6 text-slate-300 mx-auto mb-2" />
+                          <p className="text-sm text-slate-400">Run your first audit to see alerts</p>
+                        </div>
+                      ) : criticalIssues === 0 ? (
+                        <div className="py-8 text-center">
+                          <ShieldCheck className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
+                          <p className="text-sm font-medium text-slate-700">All clear</p>
+                          <p className="text-xs text-slate-400 mt-1">No critical issues detected</p>
+                        </div>
+                      ) : (
+                        activeScan?.issues
+                          ?.filter(i => i.severity === "high" && i.status === "failed")
+                          .slice(0, 6)
+                          .map(issue => (
+                            <div key={issue.id} className="flex gap-3 px-4 py-3 border-b border-slate-50 hover:bg-slate-50 transition-colors">
+                              <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-slate-800 leading-snug">{issue.title}</p>
+                                <p className="text-[11px] text-slate-400 mt-0.5 capitalize">{issue.category}</p>
+                              </div>
+                            </div>
+                          ))
+                      )}
+                    </div>
+                    {scans.length > 0 && (
+                      <div className="px-4 py-2.5 border-t border-slate-100 bg-slate-50">
+                        <button
+                          onClick={() => { setActiveTab("scanner"); setNotifOpen(false); }}
+                          className="text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors"
+                        >
+                          View full report →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
-            </button>
+            </div>
             <div className="h-5 w-px bg-slate-200" />
             <button className="hidden sm:flex items-center px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors shadow-sm">
               <Building className="w-4 h-4 mr-2 text-slate-400" />
@@ -532,7 +593,10 @@ export default function App() {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {scans.slice(0, 5).map((scan) => {
+                            {(searchQuery.trim()
+                              ? scans.filter(s => s.url.toLowerCase().includes(searchQuery.toLowerCase()))
+                              : scans
+                            ).slice(0, 8).map((scan) => {
                               const grade = scan.grade || "C";
                               const gradeBase = grade.charAt(0);
                               const statusKey = scan.issues?.some(i => i.status === "failed" && i.severity === "high") ? "failed" : scan.score >= 80 ? "passed" : "warning";

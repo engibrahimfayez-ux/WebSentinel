@@ -58,11 +58,19 @@ function ScanBar({ label, pct, color }: { label: string; pct: number; color: str
 }
 
 /* ══════════════════════════════════════════════════════════════════ */
+type LegalPage = "about" | "privacy" | "terms" | "blog" | null;
+
 export default function LandingPage({ onGetStarted, onSignIn }: LandingPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [statsVisible, setStatsVisible] = useState(false);
+  const [legalModal, setLegalModal] = useState<LegalPage>(null);
   const statsRef = useRef<HTMLDivElement>(null);
+
+  const smoothScroll = (id: string) => {
+    setMenuOpen(false);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -221,11 +229,16 @@ export default function LandingPage({ onGetStarted, onSignIn }: LandingPageProps
 
           {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-8">
-            {["Features", "How it works", "Pricing"].map(link => (
-              <a key={link} href={`#${link.toLowerCase().replace(" ", "-")}`}
+            {[
+              { label: "Features",     id: "features"     },
+              { label: "How it works", id: "how-it-works" },
+              { label: "Pricing",      id: "pricing"      },
+            ].map(({ label, id }) => (
+              <button key={id}
+                onClick={() => smoothScroll(id)}
                 className={`text-sm font-medium transition-colors hover:text-blue-600 ${scrolled ? "text-slate-600" : "text-white/80"}`}>
-                {link}
-              </a>
+                {label}
+              </button>
             ))}
           </nav>
 
@@ -253,10 +266,13 @@ export default function LandingPage({ onGetStarted, onSignIn }: LandingPageProps
         {/* Mobile menu */}
         {menuOpen && (
           <div className="md:hidden bg-white border-b border-slate-200 px-6 py-4 space-y-3">
-            {["Features", "How it works", "Pricing"].map(l => (
-              <a key={l} href={`#${l.toLowerCase().replace(" ", "-")}`}
-                onClick={() => setMenuOpen(false)}
-                className="block text-sm font-medium text-slate-700 hover:text-blue-600 py-1">{l}</a>
+            {[
+              { label: "Features",     id: "features"     },
+              { label: "How it works", id: "how-it-works" },
+              { label: "Pricing",      id: "pricing"      },
+            ].map(({ label, id }) => (
+              <button key={id} onClick={() => smoothScroll(id)}
+                className="block w-full text-left text-sm font-medium text-slate-700 hover:text-blue-600 py-1">{label}</button>
             ))}
             <div className="pt-3 border-t border-slate-100 flex gap-3">
               <button onClick={onSignIn} className="flex-1 border border-slate-300 text-slate-700 text-sm font-semibold py-2 rounded-lg">Sign in</button>
@@ -646,18 +662,47 @@ export default function LandingPage({ onGetStarted, onSignIn }: LandingPageProps
             </div>
 
             {/* Links */}
-            {[
-              { title: "Product", links: ["Scanner", "Monitoring", "Analytics", "Integrations", "API"] },
-              { title: "Standards", links: ["GDPR", "HIPAA", "SOC 2", "CCPA", "WCAG 2.2"] },
-              { title: "Company", links: ["About", "Pricing", "Blog", "Privacy Policy", "Terms of Service"] },
-            ].map(({ title, links }) => (
+            {([
+              {
+                title: "Product",
+                items: [
+                  { label: "Scanner",      action: () => onGetStarted() },
+                  { label: "Monitoring",   action: () => onGetStarted() },
+                  { label: "Analytics",    action: () => onGetStarted() },
+                  { label: "Integrations", action: () => onGetStarted() },
+                  { label: "API",          action: () => onGetStarted() },
+                ],
+              },
+              {
+                title: "Standards",
+                items: [
+                  { label: "GDPR",      action: () => smoothScroll("features") },
+                  { label: "HIPAA",     action: () => smoothScroll("features") },
+                  { label: "SOC 2",     action: () => smoothScroll("features") },
+                  { label: "CCPA",      action: () => smoothScroll("features") },
+                  { label: "WCAG 2.2",  action: () => smoothScroll("features") },
+                ],
+              },
+              {
+                title: "Company",
+                items: [
+                  { label: "About",            action: () => setLegalModal("about")   },
+                  { label: "Pricing",          action: () => smoothScroll("pricing")  },
+                  { label: "Blog",             action: () => setLegalModal("blog")    },
+                  { label: "Privacy Policy",   action: () => setLegalModal("privacy") },
+                  { label: "Terms of Service", action: () => setLegalModal("terms")   },
+                ],
+              },
+            ] as { title: string; items: { label: string; action: () => void }[] }[]).map(({ title, items }) => (
               <div key={title}>
                 <h4 className="text-xs font-bold text-white/50 uppercase tracking-wider mb-4">{title}</h4>
                 <ul className="space-y-2.5">
-                  {links.map(l => (
-                    <li key={l}>
-                      <a href="#" onClick={e => { e.preventDefault(); onGetStarted(); }}
-                        className="text-sm text-white/35 hover:text-white/70 transition-colors">{l}</a>
+                  {items.map(({ label, action }) => (
+                    <li key={label}>
+                      <button onClick={action}
+                        className="text-sm text-white/35 hover:text-white/70 transition-colors text-left">
+                        {label}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -671,13 +716,113 @@ export default function LandingPage({ onGetStarted, onSignIn }: LandingPageProps
               WebSentinel provides automated compliance scanning for informational purposes only — not legal counsel.
             </p>
             <div className="flex gap-6">
-              {["Privacy", "Terms", "Security", "Status"].map(l => (
-                <a key={l} href="#" className="text-xs text-white/25 hover:text-white/50 transition-colors">{l}</a>
-              ))}
+              <button onClick={() => setLegalModal("privacy")} className="text-xs text-white/25 hover:text-white/50 transition-colors">Privacy</button>
+              <button onClick={() => setLegalModal("terms")}   className="text-xs text-white/25 hover:text-white/50 transition-colors">Terms</button>
+              <button onClick={() => setLegalModal("about")}   className="text-xs text-white/25 hover:text-white/50 transition-colors">Security</button>
+              <button onClick={() => setLegalModal("about")}   className="text-xs text-white/25 hover:text-white/50 transition-colors">Status</button>
             </div>
           </div>
         </div>
       </footer>
+
+      {/* ══ Legal / Info Modals ═══════════════════════════════════════ */}
+      {legalModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => setLegalModal(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            {/* Header */}
+            <div className="flex items-center justify-between px-8 py-5 border-b border-slate-200 sticky top-0 bg-white rounded-t-2xl">
+              <div className="flex items-center gap-3">
+                <div className="bg-blue-600 p-1.5 rounded-lg"><ShieldCheck className="h-4 w-4 text-white" /></div>
+                <h2 className="text-base font-bold text-slate-900">
+                  {legalModal === "about"   && "About WebSentinel"}
+                  {legalModal === "blog"    && "WebSentinel Blog"}
+                  {legalModal === "privacy" && "Privacy Policy"}
+                  {legalModal === "terms"   && "Terms of Service"}
+                </h2>
+              </div>
+              <button onClick={() => setLegalModal(null)} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 hover:text-slate-700">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="px-8 py-7 space-y-5 text-sm text-slate-600 leading-relaxed">
+
+              {legalModal === "about" && (<>
+                <p className="text-base font-semibold text-slate-900">Our mission: compliance without complexity.</p>
+                <p>WebSentinel was founded by a team of privacy lawyers, security engineers, and product builders who saw the same problem everywhere: companies were failing basic regulatory requirements not because they were careless, but because compliance was too opaque and too expensive to get right.</p>
+                <p>We built WebSentinel to change that. Our AI engine scans any web property against GDPR, HIPAA, SOC 2, CCPA, WCAG 2.2, ISO 27001, PCI-DSS, and ePrivacy — in under 60 seconds — and gives you an actionable report that maps every issue to a specific legal article, estimates your fine exposure, and tells you exactly what to fix.</p>
+                <div className="bg-blue-50 border border-blue-100 rounded-xl p-5 space-y-2">
+                  <p className="font-semibold text-slate-800">Key facts</p>
+                  <ul className="space-y-1.5 text-slate-600 list-disc list-inside">
+                    <li>50,000+ domains audited globally</li>
+                    <li>12 regulatory frameworks covered</li>
+                    <li>4,500+ compliance issues caught before regulators noticed</li>
+                    <li>AES-256 encryption · ISO 27001 aligned · SOC 2 Ready</li>
+                  </ul>
+                </div>
+                <p className="text-xs text-slate-400">WebSentinel provides automated compliance scanning for informational purposes only and does not constitute legal advice. Always consult a qualified legal professional for specific regulatory guidance.</p>
+              </>)}
+
+              {legalModal === "blog" && (<>
+                <div className="text-center py-8 space-y-4">
+                  <div className="w-16 h-16 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-center mx-auto">
+                    <FileText className="w-7 h-7 text-indigo-600" />
+                  </div>
+                  <p className="text-lg font-bold text-slate-900">Blog coming soon</p>
+                  <p className="text-slate-500 max-w-sm mx-auto">We're working on in-depth guides covering GDPR enforcement, SOC 2 audits, accessibility law, and more. Check back soon.</p>
+                  <div className="flex gap-2 max-w-sm mx-auto pt-2">
+                    <input type="email" placeholder="your@company.com" className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <button onClick={onGetStarted} className="bg-blue-600 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">Notify me</button>
+                  </div>
+                </div>
+              </>)}
+
+              {legalModal === "privacy" && (<>
+                <p><strong className="text-slate-800">Last updated:</strong> July 2026</p>
+                <p>WebSentinel Inc. ("we", "us", "our") operates the WebSentinel compliance scanning platform. This Privacy Policy explains how we collect, use, and protect your information.</p>
+                <p className="font-semibold text-slate-800">1. Information we collect</p>
+                <p>We collect information you provide directly (account email, company name, billing details) and information generated through use of the platform (scan URLs, audit results, session data). We do not sell or share your data with third parties for marketing purposes.</p>
+                <p className="font-semibold text-slate-800">2. How we use your data</p>
+                <p>Scan results and account data are used solely to provide and improve the WebSentinel service. Aggregate, anonymised statistics may be used to produce benchmarking reports (e.g. "83% of sites fail GDPR").</p>
+                <p className="font-semibold text-slate-800">3. Data retention</p>
+                <p>Scan reports are retained for 12 months from creation. Account data is retained for the lifetime of your account and deleted within 30 days of account closure upon request.</p>
+                <p className="font-semibold text-slate-800">4. Security</p>
+                <p>All data is encrypted in transit (TLS 1.3) and at rest (AES-256). We maintain access controls, audit logs, and are aligned with ISO 27001 and SOC 2 standards.</p>
+                <p className="font-semibold text-slate-800">5. Your rights</p>
+                <p>Under GDPR, you have the right to access, rectify, erase, restrict, and port your personal data. Submit requests to privacy@websentinel.io.</p>
+                <p className="font-semibold text-slate-800">6. Contact</p>
+                <p>WebSentinel Inc. · privacy@websentinel.io</p>
+              </>)}
+
+              {legalModal === "terms" && (<>
+                <p><strong className="text-slate-800">Last updated:</strong> July 2026</p>
+                <p>By accessing or using WebSentinel, you agree to these Terms of Service ("Terms"). Please read them carefully.</p>
+                <p className="font-semibold text-slate-800">1. Use of the platform</p>
+                <p>You may use WebSentinel only for lawful purposes and only to scan domains you own or have explicit authorisation to audit. Scanning third-party domains without permission is prohibited.</p>
+                <p className="font-semibold text-slate-800">2. Subscription and billing</p>
+                <p>Paid plans are billed monthly or annually. You may cancel at any time; cancellation takes effect at the end of the current billing period. Refunds are available within 14 days of initial purchase.</p>
+                <p className="font-semibold text-slate-800">3. Disclaimer</p>
+                <p>WebSentinel provides automated scanning results for informational purposes only. Results do not constitute legal advice and should not be relied upon as a complete assessment of your regulatory obligations.</p>
+                <p className="font-semibold text-slate-800">4. Limitation of liability</p>
+                <p>To the maximum extent permitted by law, WebSentinel's liability for any claim arising from use of the platform is limited to the fees paid by you in the 3 months preceding the claim.</p>
+                <p className="font-semibold text-slate-800">5. Governing law</p>
+                <p>These Terms are governed by the laws of England and Wales. Disputes shall be resolved in the courts of England and Wales.</p>
+                <p className="font-semibold text-slate-800">6. Contact</p>
+                <p>WebSentinel Inc. · legal@websentinel.io</p>
+              </>)}
+
+            </div>
+
+            <div className="px-8 py-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-end">
+              <button onClick={() => setLegalModal(null)}
+                className="px-5 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition-colors">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -177,7 +177,7 @@ export default function ReportViewer({
           <button
             onClick={() => setIsAuditLogsOpen(true)}
             id="open-audit-logs-btn"
-            className="flex items-center gap-2 bg-indigo-650 hover:bg-indigo-600 text-white text-xs font-mono uppercase tracking-widest font-bold px-4.5 py-3 rounded-xl border border-indigo-500/30 transition-all duration-200 shrink-0 cursor-pointer shadow-sm hover:shadow-md hover:shadow-indigo-500/10"
+            className="flex items-center gap-2 bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-mono uppercase tracking-widest font-bold px-4 py-2.5 rounded-xl border border-indigo-600 transition-all duration-200 shrink-0 cursor-pointer shadow-sm hover:shadow-md hover:shadow-indigo-500/20"
           >
             <TrendingUp className="h-3.5 w-3.5 text-indigo-200" />
             <span>Detailed Audit Logs</span>
