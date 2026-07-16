@@ -781,30 +781,11 @@ OUTPUT REQUIREMENTS:
           }
         }
 
-        if (isSandboxError && authorizedEmail) {
-          console.log(`[WebSentinel] Resend sandbox mode detected. Re-routing compliance notification to authorized testing address: ${authorizedEmail}`);
-          
-          const retryRes = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${resendKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              from: `WebSentinel <${sender}>`,
-              to: authorizedEmail,
-              subject: `[WebSentinel Sandbox Audit] Compliance Report for ${url} (${scanResult.grade})`,
-              html: emailBody,
-            }),
-          });
-          
-          if (retryRes.ok) {
-            scanResult.meta.emailSent = true;
-            console.log(`[WebSentinel] Sandbox Resend email sent successfully to ${authorizedEmail}!`);
-          } else {
-            const retryErr = await retryRes.text();
-            console.log(`[WebSentinel] Sandbox Resend email retry bypassed: ${retryErr.substring(0, 100)}`);
-          }
+        if (isSandboxError) {
+          // Resend sandbox restricts sending to unverified domains.
+          // In production, verify your sending domain at resend.com/domains
+          // so emails reach the actual recipient (emailRecipient).
+          console.log(`[WebSentinel] Resend sandbox mode: email to ${emailRecipient} skipped. Verify your domain at resend.com/domains to enable full delivery.`);
         } else {
           console.log(`[WebSentinel] Resend notification bypassed gracefully: ${mailErr.substring(0, 150)}`);
         }

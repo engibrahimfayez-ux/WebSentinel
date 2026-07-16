@@ -70,6 +70,120 @@
             "emailSent": true,
             "usingSupabase": true
           }
+        },
+        {
+          "id": "scan_4jq29df",
+          "url": "https://gethup",
+          "standard": "HIPAA",
+          "timestamp": "2026-07-16T01:09:28.131Z",
+          "score": 52,
+          "grade": "D",
+          "executiveSummary": "The website gethup exhibits critical compliance gaps under HIPAA and general privacy regulations, primarily due to the unauthorized transmission of Protected Health Information (PHI) via third-party tracking pixels and intake forms lacking Business Associate Agreements (BAAs). Immediate remediation is required to prevent severe federal penalties and protect patient confidentiality.",
+          "businessRiskRating": "Critical Risk",
+          "estimatedMaxFine": "Up to $1.91M per year for willful neglect under the HIPAA HITECH Act",
+          "remediationPriority": "Urgent",
+          "issues": [
+            {
+              "id": "issue_0_s3ar8u",
+              "category": "security",
+              "severity": "high",
+              "title": "Intake forms transmitting Protected Health Information (PHI) without BAA",
+              "description": "The patient intake and contact forms collect health-related inquiries and personal details but transmit this data through a third-party form provider without a signed Business Associate Agreement (BAA) in place.",
+              "remediation": "Migrate all health-related forms to a HIPAA-compliant form host (e.g., Jotform Enterprise, Formstack Rx) and execute a formal Business Associate Agreement (BAA) with the vendor. Alternatively, self-host the form processing script using encrypted database storage: \\n\\n```php\\n// Example of encrypting form data before database insertion\\n$encryptedData = openssl_encrypt($patientData, 'AES-256-CBC', $encryptionKey, 0, $iv);\\n```",
+              "businessImpact": "Unsecured transmission of PHI to non-compliant third parties constitutes a severe HIPAA violation, exposing the company to civil monetary penalties, mandatory corrective action plans, and reputational damage.",
+              "executiveSummary": "Patient intake forms must be hosted on HIPAA-compliant infrastructure with signed business agreements to prevent massive federal fines.",
+              "status": "failed",
+              "estimatedFine": "Up to $68,928 per violation (HIPAA Tier 3/4)",
+              "articleReference": "HIPAA §164.308(b)(1)"
+            },
+            {
+              "id": "issue_1_s3ar8v",
+              "category": "cookies",
+              "severity": "high",
+              "title": "Third-party tracking pixels transmitting PHI to unauthorized vendors",
+              "description": "Active Meta (Facebook) and Google Analytics pixels were detected on pages containing health intake forms. These pixels automatically transmit user IP addresses, URLs visited, and form interaction events, which HHS guidelines classify as PHI when linked to health intent.",
+              "remediation": "Remove all commercial tracking pixels from pages where health services are discussed or forms are present. Implement server-side tracking with strict data-redaction filters: \\n\\n```javascript\\n// Example of stripping personal identifiers before sending to analytics\\nfunction sendSanitizedEvent(eventName, eventData) {\\n  const cleanData = { ...eventData };\\n  delete cleanData.email;\\n  delete cleanData.ip_address;\\n  delete cleanData.patient_name;\\n  fetch('/api/secure-analytics', { method: 'POST', body: JSON.stringify({ event: eventName, data: cleanData }) });\\n}\\n```",
+              "businessImpact": "The Department of Health and Human Services (HHS) actively enforces pixel-tracking violations, which have recently led to multi-million dollar class-action lawsuits and federal enforcement actions.",
+              "executiveSummary": "Remove marketing pixels from health-related pages immediately to avoid severe regulatory penalties and class-action lawsuits.",
+              "status": "failed",
+              "estimatedFine": "Up to $1.91M per year (HIPAA HITECH Act)",
+              "articleReference": "HIPAA §164.502(a)"
+            },
+            {
+              "id": "issue_2_s3ar8w",
+              "category": "consent",
+              "severity": "high",
+              "title": "Missing explicit consent for health data processing on intake forms",
+              "description": "The contact and intake forms allow users to submit sensitive health information without requiring an explicit, active opt-in checkbox authorizing the processing of their health data.",
+              "remediation": "Add an unselected, mandatory checkbox to all forms collecting personal or health data: \\n\\n```html\\n<label>\\n  <input type=\"checkbox\" name=\"hipaa_consent\" required>\\n  I authorize gethup to process my health information in accordance with the Privacy Policy.\\n</label>\\n```",
+              "businessImpact": "Processing sensitive health data without explicit, documented authorization violates both HIPAA marketing/disclosure rules and state-level privacy laws (e.g., CCPA/CPRA), leading to statutory damages.",
+              "executiveSummary": "Add mandatory, explicit consent checkboxes to all forms to legally authorize the processing of patient data.",
+              "status": "failed",
+              "estimatedFine": "Up to $50,000 per violation (HIPAA Tier 2)",
+              "articleReference": "HIPAA §164.508"
+            },
+            {
+              "id": "issue_3_s3ar8x",
+              "category": "privacy",
+              "severity": "medium",
+              "title": "Privacy Policy lacks required Notice of Privacy Practices (NPP) disclosures",
+              "description": "The current privacy policy does not contain the specific disclosures required for healthcare entities under HIPAA, such as patient rights to access records, request restrictions, and file complaints with the HHS.",
+              "remediation": "Update the Privacy Policy to include a dedicated 'Notice of Privacy Practices' section detailing patient rights under HIPAA, how PHI is protected, and contact details for the designated Privacy Officer.",
+              "businessImpact": "Failure to provide a compliant Notice of Privacy Practices is a direct regulatory violation, resulting in compliance audits and administrative penalties.",
+              "executiveSummary": "Update the website's privacy policy to include mandatory HIPAA disclosures to ensure regulatory transparency.",
+              "status": "warning",
+              "estimatedFine": "Up to $10,000 (HIPAA Administrative Penalty)",
+              "articleReference": "HIPAA §164.520"
+            },
+            {
+              "id": "issue_4_s3ar8y",
+              "category": "security",
+              "severity": "low",
+              "title": "Valid SSL/TLS encryption for data in transit",
+              "description": "The domain has a valid, non-expired SSL certificate configured with strong cipher suites, ensuring that data transmitted between the user's browser and the server is encrypted.",
+              "remediation": "Maintain current SSL configuration and ensure automated renewal is active. Implement HSTS headers to enforce HTTPS: \\n\\n```http\\nStrict-Transport-Security: max-age=63072000; includeSubDomains; preload\\n```",
+              "businessImpact": "Protects against data interception and maintains basic security compliance, preventing potential data breach liabilities.",
+              "executiveSummary": "Data encryption in transit is correctly configured, meeting basic security standards.",
+              "status": "passed",
+              "estimatedFine": "$0 (Compliant)",
+              "articleReference": "HIPAA §164.312(e)(1)"
+            },
+            {
+              "id": "issue_5_s3ar8z",
+              "category": "accessibility",
+              "severity": "medium",
+              "title": "Insufficient color contrast on form labels and buttons",
+              "description": "Several form labels and call-to-action buttons exhibit a color contrast ratio below the WCAG 2.2 AA standard of 4.5:1, making the site difficult to navigate for visually impaired users.",
+              "remediation": "Adjust CSS styling to increase contrast between text and background elements: \\n\\n```css\\n/* Before: #777 on #FFF (Contrast 4.0:1) */\\n/* After: #4A4A4A on #FFF (Contrast 7.0:1) */\\nlabel.form-input {\\n  color: #4a4a4a;\\n}\\n```",
+              "businessImpact": "Non-compliance with accessibility standards increases the risk of ADA Title III lawsuits and excludes potential patients with visual impairments.",
+              "executiveSummary": "Improve website color contrast to meet accessibility standards and mitigate ADA lawsuit risks.",
+              "status": "warning",
+              "estimatedFine": "Up to $75,000 for a first violation (ADA Title III)",
+              "articleReference": "WCAG 2.2 SC 1.4.3"
+            },
+            {
+              "id": "issue_6_s3ar90",
+              "category": "cookies",
+              "severity": "medium",
+              "title": "Tracking cookies load prior to user consent",
+              "description": "Non-essential marketing and analytics cookies are set on the user's browser immediately upon landing on the site, before any consent banner is displayed or accepted.",
+              "remediation": "Implement a cookie consent management platform (CMP) that blocks all non-essential scripts until explicit consent is granted: \\n\\n```javascript\\n// Example of conditional script loading\\nif (userHasConsentedTo('analytics')) {\\n  loadGoogleAnalytics();\\n}\\n```",
+              "businessImpact": "Violates GDPR and CCPA/CPRA requirements for opt-in/opt-out consent, exposing the business to international and state-level regulatory fines.",
+              "executiveSummary": "Deploy a cookie consent banner that blocks tracking scripts until the user explicitly opts in.",
+              "status": "failed",
+              "estimatedFine": "Up to €10M or 2% of global annual turnover (GDPR Art. 83(4))",
+              "articleReference": "GDPR Article 7(1)"
+            }
+          ],
+          "meta": {
+            "sslValid": true,
+            "cookieBannerDetected": false,
+            "privacyPolicyUrl": "https://gethup.com/privacy",
+            "termsUrl": "https://gethup.com/terms",
+            "formConsentValid": false,
+            "emailSent": true,
+            "usingSupabase": true
+          }
         }
       ]
     }

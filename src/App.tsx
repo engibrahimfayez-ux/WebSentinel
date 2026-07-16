@@ -388,14 +388,27 @@ export default function App() {
           <h1 className="text-lg font-semibold text-slate-900">{PAGE_TITLES[activeTab]}</h1>
           <div className="flex items-center gap-3">
             <div className="relative hidden md:block">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <button
+                onClick={() => { if (searchQuery.trim()) setActiveTab("scanner"); }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors"
+                tabIndex={-1}
+              >
+                <Search className="w-4 h-4" />
+              </button>
               <input
                 type="text"
                 placeholder="Search domains…"
                 value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="pl-9 pr-4 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-56 transition-shadow"
+                onChange={e => { setSearchQuery(e.target.value); if (e.target.value.trim()) setActiveTab("scanner"); }}
+                onKeyDown={e => { if (e.key === "Enter" && searchQuery.trim()) setActiveTab("scanner"); if (e.key === "Escape") setSearchQuery(""); }}
+                className="pl-9 pr-8 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-56 transition-shadow"
               />
+              {searchQuery && (
+                <button onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 transition-colors text-xs font-bold">
+                  ✕
+                </button>
+              )}
             </div>
             <div className="relative">
               <button
