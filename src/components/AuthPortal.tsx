@@ -9,6 +9,7 @@ import { useToast } from "./ToastContext";
 
 interface AuthPortalProps {
   onLoginSuccess: (email: string, company: string) => void;
+  onBack: () => void;
 }
 
 type RegistrationStep = "account" | "company" | "verification" | "welcome";
@@ -92,7 +93,7 @@ function LiveScanLog() {
 }
 
 /* ══════════════════════════════════════════════════════════════════════ */
-export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
+export default function AuthPortal({ onLoginSuccess, onBack }: AuthPortalProps) {
   const { successToast, errorToast, warningToast } = useToast();
 
   const [isSignUp, setIsSignUp] = useState(false);
@@ -216,15 +217,22 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
         {/* Content */}
         <div className="relative z-10 flex flex-col h-full p-10 xl:p-14">
 
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="bg-blue-600 p-2 rounded-xl shadow-lg shadow-blue-700/30">
-              <ShieldCheck className="h-5 w-5 text-white" />
+          {/* Logo + back link */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="bg-blue-600 p-2 rounded-xl shadow-lg shadow-blue-700/30">
+                <ShieldCheck className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h1 className="text-[17px] font-bold text-white tracking-tight leading-none">WebSentinel</h1>
+                <p className="text-[10px] text-blue-400/80 font-medium mt-0.5 tracking-wide">COMPLIANCE INTELLIGENCE</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-[17px] font-bold text-white tracking-tight leading-none">WebSentinel</h1>
-              <p className="text-[10px] text-blue-400/80 font-medium mt-0.5 tracking-wide">COMPLIANCE INTELLIGENCE</p>
-            </div>
+            <button onClick={onBack}
+              className="flex items-center gap-1.5 text-xs text-white/40 hover:text-white/80 transition-colors group">
+              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+              Back to site
+            </button>
           </div>
 
           {/* Hero copy */}
@@ -329,12 +337,19 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
       <div className="flex-1 bg-slate-50 flex flex-col justify-center items-center p-6 sm:p-10 overflow-y-auto">
         <div className="w-full max-w-md space-y-5">
 
-          {/* Mobile logo */}
-          <div className="flex items-center gap-2.5 lg:hidden mb-4">
-            <div className="bg-blue-600 p-1.5 rounded-lg">
-              <ShieldCheck className="w-5 h-5 text-white" />
+          {/* Mobile header: logo + back */}
+          <div className="flex items-center justify-between lg:hidden mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="bg-blue-600 p-1.5 rounded-lg">
+                <ShieldCheck className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-lg font-bold text-slate-900">WebSentinel</span>
             </div>
-            <span className="text-lg font-bold text-slate-900">WebSentinel</span>
+            <button onClick={onBack}
+              className="flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-600 transition-colors group">
+              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+              Back to site
+            </button>
           </div>
 
           {/* ── LOGIN ─────────────────────────────────────────────────── */}

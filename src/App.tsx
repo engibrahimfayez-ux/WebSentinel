@@ -230,7 +230,7 @@ export default function App() {
     );
   }
 
-  if (!isAuthenticated) return <AuthPortal onLoginSuccess={handleLogin} />;
+  if (!isAuthenticated) return <AuthPortal onLoginSuccess={handleLogin} onBack={() => setShowLanding(true)} />;
 
   // ── Derived metrics ──────────────────────────────────────────────────────
   const uniqueDomains = Array.from(new Set(scans.map(s => {
